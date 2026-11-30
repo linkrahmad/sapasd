@@ -1234,73 +1234,171 @@
       function renderLoginPage() {
         const s = state.settings.school;
         return `
-          <div class="min-h-screen flex items-center justify-center p-4 sm:p-6">
-            <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden glass-card shadow-soft animate-page">
-              <!-- Panel Kiri -->
-              <div class="lg:col-span-5 bg-gradient-to-br from-[#0B192C] via-[#122847] to-[#1e3a8a] text-white p-7 sm:p-9 flex flex-col justify-between">
-                <div>
-                  <div class="flex items-center gap-3 mb-6">
-                    <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center font-extrabold text-xl">S<span class="text-amber-300">P</span></div>
-                    <div>
-                      <div class="text-xl font-extrabold tracking-tight">SAPA</div>
-                      <div class="text-xs text-blue-200 font-medium">${escapeHtml(s.school_name)}</div>
+          <div class="min-h-screen w-full flex flex-col bg-gradient-to-br from-[#003b95] via-[#0061e0] to-[#38bdf8] relative overflow-x-hidden">
+            <!-- Dekorasi Pita Merah Putih Atas Kiri -->
+            <svg class="pointer-events-none absolute top-0 left-0 w-64 sm:w-80 h-44 z-10 opacity-95" viewBox="0 0 320 180" fill="none">
+              <path d="M0 0 H260 C190 45 95 75 0 155 Z" fill="#dc2626"/>
+              <path d="M0 32 C105 22 185 15 245 0 H285 C205 55 100 95 0 175 Z" fill="#ffffff" opacity="0.95"/>
+            </svg>
+
+            <!-- Kontainer Utama Multi-Perangkat -->
+            <div class="flex-1 w-full max-w-6xl mx-auto flex flex-col lg:flex-row items-stretch justify-center p-0 sm:p-5 lg:p-8 z-20">
+              <div class="w-full flex flex-col lg:grid lg:grid-cols-12 sm:rounded-[32px] overflow-hidden shadow-2xl bg-gradient-to-br from-[#0044b3] via-[#0069e8] to-[#0ea5e9] relative animate-page">
+
+                <!-- PANEL KIRI / ATAS: HERO IDENTITAS SEKOLAH & SAPA -->
+                <div class="lg:col-span-6 relative px-6 pt-10 pb-8 sm:p-10 flex flex-col items-center justify-center text-center text-white overflow-hidden">
+                  <!-- Aksen Ikon Edukasi Latar -->
+                  <div class="hidden sm:flex absolute top-7 right-10 items-center gap-3 opacity-80">
+                    <div class="p-2 rounded-xl bg-white/15 backdrop-blur-xs"><i data-lucide="graduation-cap" class="w-6 h-6 text-white"></i></div>
+                    <div class="p-2 rounded-xl bg-white/15 backdrop-blur-xs"><i data-lucide="bar-chart-3" class="w-6 h-6 text-sky-100"></i></div>
+                  </div>
+
+                  <!-- Emblem Sekolah (SVG) -->
+                  <div class="relative mb-3 drop-shadow-xl">
+                    <svg class="w-24 h-24 sm:w-28 sm:h-28 mx-auto" viewBox="0 0 120 120" fill="none">
+                      <circle cx="60" cy="60" r="54" fill="#ffffff" fill-opacity="0.16" stroke="#fde047" stroke-width="3"/>
+                      <path d="M26 78 C16 55 24 30 42 22 C35 38 35 60 44 76 Z" fill="#22c55e" stroke="#fde047" stroke-width="1.5"/>
+                      <path d="M94 78 C104 55 96 30 78 22 C85 38 85 60 76 76 Z" fill="#22c55e" stroke="#fde047" stroke-width="1.5"/>
+                      <circle cx="60" cy="54" r="28" fill="#0284c7" stroke="#ffffff" stroke-width="2.5"/>
+                      <path d="M44 58 Q60 50 76 58 L76 68 Q60 60 44 68 Z" fill="#ffffff"/>
+                      <circle cx="53" cy="43" r="4" fill="#fde047"/>
+                      <circle cx="67" cy="43" r="4" fill="#fde047"/>
+                      <rect x="22" y="75" width="76" height="16" rx="8" fill="#1d4ed8" stroke="#fde047" stroke-width="2"/>
+                      <text x="60" y="86" text-anchor="middle" fill="#fde047" font-size="7.2" font-weight="800" font-family="Inter,sans-serif">SD NEGERI 40</text>
+                    </svg>
+                  </div>
+
+                  <!-- Logo Teks SAPA 3D -->
+                  <div class="relative select-none">
+                    <div class="text-5xl sm:text-6xl font-black tracking-tight text-white drop-shadow-[0_4px_0_#1e3a8a]">
+                      SA<span class="text-amber-300">P</span>A
                     </div>
                   </div>
-                  <h1 class="text-2xl font-extrabold leading-snug mb-3">Sistem Administrasi &amp; Penilaian Akademik</h1>
-                  <p class="text-xs sm:text-sm text-blue-100/85 leading-relaxed">Platform terpadu absensi murid, bank soal interaktif 5 tipe otomatis, ujian fokus anti-curang, serta cetak PDF &amp; Word instan.</p>
-                </div>
-                <div class="mt-8 pt-5 border-t border-white/15 text-[11px] text-blue-200/80">
-                  ${escapeHtml(s.gov_line1)}<br/>${escapeHtml(s.school_address)}
-                </div>
-              </div>
 
-              <!-- Panel Kanan -->
-              <div class="lg:col-span-7 bg-white p-6 sm:p-9 flex flex-col justify-center">
-                ${IS_PREVIEW ? `
-                  <div class="mb-4 px-3.5 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
-                    <div class="text-xs font-semibold text-amber-900">Mode Preview Aktif (Data Lokal)</div>
-                    <div class="flex flex-wrap gap-1.5">
-                      <button type="button" data-quick-login="admin" class="btn-press px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold">Admin</button>
-                      <button type="button" data-quick-login="guru" class="btn-press px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-bold">Guru</button>
-                      <button type="button" data-quick-login="student" class="btn-press px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Murid</button>
-                    </div>
+                  <!-- Pill Subjudul -->
+                  <div class="mt-2 px-4 py-1.5 rounded-full bg-white text-[#0B2B6B] font-extrabold text-xs sm:text-sm shadow-md border-2 border-sky-200">
+                    Sistem Asesmen dan Penilaian Akademik
                   </div>
-                ` : ""}
 
-                <div class="flex p-1 rounded-2xl bg-slate-100 mb-6">
-                  <button type="button" data-login-tab="staff" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${state.loginTab === "staff" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"}">Admin / Guru</button>
-                  <button type="button" data-login-tab="student" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${state.loginTab === "student" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"}">Portal Murid (TOKEN)</button>
+                  <!-- Pita Kuning Slogan -->
+                  <div class="mt-3 -rotate-1 px-5 py-1.5 rounded-xl bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-300 text-[#0B2B6B] font-extrabold text-xs sm:text-sm shadow-lg border border-yellow-200">
+                    Asesmen Cerdas, Pembelajaran Berkualitas.
+                  </div>
+
+                  <!-- Deskripsi Glassmorphic -->
+                  <div class="mt-4 max-w-md rounded-2xl bg-[#09204d]/65 backdrop-blur-md border border-white/20 px-4 py-3 flex items-center gap-3 text-left shadow-lg">
+                    <div class="w-9 h-9 rounded-full bg-amber-400/20 border border-amber-300/50 flex items-center justify-center shrink-0">
+                      <i data-lucide="lightbulb" class="w-5 h-5 text-amber-300"></i>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-blue-50 leading-relaxed font-medium">
+                      Solusi digital sekolah untuk asesmen yang praktis, pengelolaan hasil belajar yang terintegrasi, dan pembelajaran yang lebih berkualitas.
+                    </p>
+                  </div>
+
+                  <!-- Ilustrasi Sekolah & Kartu Checklist Bawah -->
+                  <div class="hidden sm:flex items-center justify-center gap-3 mt-5 text-[11px] font-bold text-white/90">
+                    <span class="px-3 py-1.5 rounded-xl bg-white/15 border border-white/20 flex items-center gap-1.5"><i data-lucide="clipboard-check" class="w-4 h-4 text-emerald-300"></i> Asesmen Fokus</span>
+                    <span class="px-3 py-1.5 rounded-xl bg-white/15 border border-white/20 flex items-center gap-1.5"><i data-lucide="file-spreadsheet" class="w-4 h-4 text-amber-300"></i> PDF &amp; Word</span>
+                    <span class="px-3 py-1.5 rounded-xl bg-white/15 border border-white/20 flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-sky-200"></i> Aman</span>
+                  </div>
+
+                  <!-- Pita Merah Putih Bawah -->
+                  <div class="pointer-events-none absolute bottom-0 inset-x-0 h-2.5 bg-gradient-to-r from-red-600 via-white to-red-600 opacity-90"></div>
                 </div>
 
-                ${state.loginTab === "staff" ? `
-                  <form id="form-staff-login" class="space-y-4">
-                    <div>
-                      <label class="block text-xs font-bold text-slate-700 mb-1.5">Email atau NIP</label>
-                      <input type="text" id="input-staff-id" required placeholder="contoh: admin@sdn40bna.sch.id" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm" />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-bold text-slate-700 mb-1.5">Kata Sandi</label>
-                      <div class="relative">
-                        <input type="${state.showStaffPassword ? "text" : "password"}" id="input-staff-pw" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm pr-11" />
-                        <button type="button" id="btn-toggle-pw" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"><i data-lucide="${state.showStaffPassword ? "eye-off" : "eye"}" class="w-4 h-4"></i></button>
+                <!-- PANEL KANAN / BAWAH: KARTU FORMULIR LOGIN PUTIH MELENGKUNG -->
+                <div class="lg:col-span-6 bg-white rounded-t-[32px] lg:rounded-t-none lg:rounded-l-[44px] px-6 py-8 sm:p-10 flex flex-col justify-center relative shadow-[-12px_0_40px_rgba(11,25,44,0.18)]">
+                  <!-- Aksen Pita Merah Putih Sudut Kanan Atas -->
+                  <svg class="pointer-events-none absolute top-0 right-0 w-36 h-24 opacity-95" viewBox="0 0 150 100" fill="none">
+                    <path d="M40 0 H150 V75 C115 45 80 25 40 0 Z" fill="#dc2626"/>
+                    <path d="M18 0 H45 C85 28 118 48 150 75 V92 C108 58 65 30 18 0 Z" fill="#f1f5f9"/>
+                  </svg>
+
+                  ${IS_PREVIEW ? `
+                    <div class="mb-4 px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2 relative z-10">
+                      <span class="text-[11px] font-bold text-amber-900">Mode Preview</span>
+                      <div class="flex flex-wrap gap-1.5">
+                        <button type="button" data-quick-login="admin" class="btn-press px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold">Admin</button>
+                        <button type="button" data-quick-login="guru" class="btn-press px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-bold">Guru</button>
+                        <button type="button" data-quick-login="student" class="btn-press px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Murid</button>
                       </div>
                     </div>
-                    <button type="submit" ${state.loading ? "disabled" : ""} class="btn-press w-full py-3.5 rounded-xl bg-gradient-to-r from-[#0B192C] to-blue-700 text-white font-bold text-sm shadow-md hover:opacity-95">
-                      ${state.loading ? "Memverifikasi..." : "Masuk ke Dashboard"}
+                  ` : ""}
+
+                  <!-- Header Selamat Datang -->
+                  <div class="text-center mb-5 relative z-10">
+                    <div class="text-base sm:text-lg font-extrabold text-[#0f294a]">Selamat Datang di</div>
+                    <div class="text-4xl sm:text-5xl font-black tracking-tight text-[#0f294a] leading-none my-1">SAPA</div>
+                    <div class="text-xs sm:text-sm font-semibold text-slate-600">Sistem Asesmen dan Penilaian Akademik</div>
+                  </div>
+
+                  <!-- Pill Tab Switcher (Admin/Guru vs Portal Murid) -->
+                  <div class="flex p-1.5 rounded-full bg-slate-100 border border-slate-200/80 mb-5 shadow-inner relative z-10">
+                    <button type="button" data-login-tab="staff" class="btn-press flex-1 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition ${state.loginTab === "staff" ? "bg-gradient-to-r from-[#0ea5e9] to-[#0052cc] text-white shadow-md" : "text-slate-600 hover:text-slate-900"}">
+                      <i data-lucide="user-circle-2" class="w-4 h-4"></i>
+                      <span>Admin/Guru</span>
                     </button>
-                  </form>
-                ` : `
-                  <form id="form-student-login" class="space-y-4">
-                    <div>
-                      <label class="block text-xs font-bold text-slate-700 mb-1.5">Kode TOKEN Peserta Ujian</label>
-                      <input type="text" id="input-student-token" required placeholder="Contoh: SP7K2M9" class="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-base font-extrabold tracking-widest uppercase text-center" />
-                    </div>
-                    <button type="submit" ${state.loading ? "disabled" : ""} class="btn-press w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold text-sm shadow-md hover:opacity-95">
-                      ${state.loading ? "Memeriksa Token..." : "Masuk Portal Ujian"}
+                    <button type="button" data-login-tab="student" class="btn-press flex-1 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition ${state.loginTab === "student" ? "bg-gradient-to-r from-[#0ea5e9] to-[#0052cc] text-white shadow-md" : "text-slate-600 hover:text-slate-900"}">
+                      <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                      <span>Portal Murid</span>
                     </button>
-                  </form>
-                `}
+                  </div>
+
+                  ${state.loginTab === "staff" ? `
+                    <form id="form-staff-login" class="space-y-4 relative z-10">
+                      <div>
+                        <label class="flex items-center gap-1.5 text-xs font-bold text-[#0f294a] mb-1.5 pl-1">
+                          <i data-lucide="user" class="w-3.5 h-3.5 text-blue-600"></i>
+                          <span>Username / Email / NIP</span>
+                        </label>
+                        <input type="text" id="input-staff-id" required placeholder="Masukkan username atau email" class="w-full px-4 py-3 rounded-full border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm transition" />
+                      </div>
+                      <div>
+                        <label class="flex items-center gap-1.5 text-xs font-bold text-[#0f294a] mb-1.5 pl-1">
+                          <i data-lucide="lock" class="w-3.5 h-3.5 text-blue-600"></i>
+                          <span>Password</span>
+                        </label>
+                        <div class="relative">
+                          <input type="${state.showStaffPassword ? "text" : "password"}" id="input-staff-pw" required placeholder="Masukkan password" class="w-full px-4 py-3 rounded-full border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm pr-11 transition" />
+                          <button type="button" id="btn-toggle-pw" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600"><i data-lucide="${state.showStaffPassword ? "eye-off" : "eye"}" class="w-4 h-4"></i></button>
+                        </div>
+                      </div>
+                      <button type="submit" ${state.loading ? "disabled" : ""} class="btn-press w-full py-3.5 rounded-full bg-gradient-to-r from-[#0ea5e9] via-[#0284c7] to-[#004aad] text-white font-bold text-sm shadow-lg shadow-blue-500/30 hover:opacity-95 flex items-center justify-center gap-2">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>${state.loading ? "Memverifikasi..." : "Masuk ke Aplikasi"}</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                      </button>
+                    </form>
+                  ` : `
+                    <form id="form-student-login" class="space-y-4 relative z-10">
+                      <div>
+                        <label class="flex items-center gap-1.5 text-xs font-bold text-[#0f294a] mb-1.5 pl-1">
+                          <i data-lucide="key-round" class="w-3.5 h-3.5 text-blue-600"></i>
+                          <span>Kode TOKEN Peserta Ujian</span>
+                        </label>
+                        <input type="text" id="input-student-token" required placeholder="Contoh: SP7K2M9" class="w-full px-4 py-3.5 rounded-full border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-base font-extrabold tracking-widest uppercase text-center transition" />
+                      </div>
+                      <button type="submit" ${state.loading ? "disabled" : ""} class="btn-press w-full py-3.5 rounded-full bg-gradient-to-r from-[#0ea5e9] via-[#0284c7] to-[#004aad] text-white font-bold text-sm shadow-lg shadow-blue-500/30 hover:opacity-95 flex items-center justify-center gap-2">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>${state.loading ? "Memeriksa Token..." : "Masuk ke Portal Murid"}</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                      </button>
+                    </form>
+                  `}
+
+                  <!-- Tautan Bantuan Bawah -->
+                  <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-center gap-4 text-[11px] font-semibold text-slate-500 relative z-10">
+                    <button type="button" id="btn-lupa-pw" class="hover:text-blue-600 flex items-center gap-1 transition"><i data-lucide="lock" class="w-3 h-3"></i> Lupa password?</button>
+                    <span class="text-slate-300">|</span>
+                    <button type="button" id="btn-hubungi-admin" class="hover:text-blue-600 flex items-center gap-1 transition"><i data-lucide="headphones" class="w-3 h-3"></i> Hubungi Admin/Guru</button>
+                  </div>
+                </div>
               </div>
+            </div>
+
+            <!-- Footer Copyright -->
+            <div class="pb-4 pt-1 text-center text-[11px] font-semibold text-white/90 z-20">
+              &copy; 2026 Rahmad, S.Pd. &bull; ${escapeHtml(s.school_name)}
             </div>
           </div>
         `;
@@ -2458,6 +2556,10 @@
         if (staffForm) staffForm.onsubmit = (e) => { e.preventDefault(); handleStaffLogin(document.getElementById("input-staff-id").value, document.getElementById("input-staff-pw").value); };
         const stuForm = document.getElementById("form-student-login");
         if (stuForm) stuForm.onsubmit = (e) => { e.preventDefault(); handleStudentLogin(document.getElementById("input-student-token").value); };
+        const btnLupaPw = document.getElementById("btn-lupa-pw");
+        if (btnLupaPw) btnLupaPw.onclick = () => { state._authAlertModal = { open: true, title: "Lupa Kata Sandi?", message: "Silakan hubungi Administrator Sekolah untuk mereset kata sandi akun Anda." }; renderApp(); };
+        const btnHubAdm = document.getElementById("btn-hubungi-admin");
+        if (btnHubAdm) btnHubAdm.onclick = () => { state._authAlertModal = { open: true, title: "Bantuan Login", message: `Hubungi Admin atau Guru Pengawas ${state.settings.school.school_name} jika mengalami kendala masuk.` }; renderApp(); };
 
         // Shell Navigation
         document.querySelectorAll("[data-nav-menu]").forEach((btn) => btn.onclick = () => {
