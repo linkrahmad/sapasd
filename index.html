@@ -215,6 +215,16 @@
         "GURU MAPEL LAINNYA"
       ];
       const JENIS_SUMATIF_OPTIONS = ["Sumatif Akhir Bab", "Sumatif Tengah Semester", "Sumatif Akhir Semester"];
+      const JENIS_ADMIN_GURU_OPTIONS = [
+        "Modul Ajar / RPP",
+        "ATP / Silabus",
+        "Program Tahunan (Prota)",
+        "Program Semester (Promes)",
+        "Jurnal Mengajar Harian",
+        "Kisi-Kisi & Analisis Soal",
+        "Jadwal Pelajaran",
+        "Dokumen Lainnya"
+      ];
       const DEFAULT_SUBJECTS = [
         { id: "sub_1", nama_mapel: "MATEMATIKA", kode_mapel: "MTK" },
         { id: "sub_2", nama_mapel: "BAHASA INDONESIA", kode_mapel: "BIND" }
@@ -225,7 +235,7 @@
       // =======================================================================
       function buildPreviewDummyData() {
         if (!IS_PREVIEW) {
-          return { classes: [], subjects: [], students: [], profiles: [], assessments: [], questions: [], exam_sessions: [], attendance: [] };
+          return { classes: [], subjects: [], students: [], profiles: [], assessments: [], questions: [], exam_sessions: [], attendance: [], teacher_administrations: [] };
         }
         return {
           classes: [
@@ -255,6 +265,9 @@
           ],
           attendance: [
             { id: "att_1", student_id: "stu_1", kelas: "Kelas 5A", tanggal: getTodayIso(), status: "H", catatan_audit: [] }
+          ],
+          teacher_administrations: [
+            { id: "tadm_1", guru_id: "prof_guru", nama_guru: "Siti Rahmah, S.Pd", kelas: "Kelas 5A", mata_pelajaran: "MATEMATIKA", jenis_dokumen: "Modul Ajar / RPP", judul_dokumen: "Modul Ajar Bilangan Cacah", semester: "1 (Ganjil)", tahun_pelajaran: "2026/2027", status_kelengkapan: "Lengkap", file_url: "", catatan: "Sudah disetujui" }
           ]
         };
       }
@@ -312,7 +325,10 @@
           monJudul: "ALL",
           monSearch: "",
           rekapClass: "",
-          rekapAssessmentId: ""
+          rekapAssessmentId: "",
+          admGuruJenis: "ALL",
+          admGuruStatus: "ALL",
+          admGuruSearch: ""
         },
         previewModal: { open: false, type: "", params: {}, paperSize: "a4", orientation: "portrait" },
         modals: {
@@ -322,6 +338,7 @@
           studentModal: { open: false, editId: null, nama: "", jk: "L", kelas: "", token: "", fotoUrl: "" },
           bulkStudentModal: { open: false, kelas: "", rawText: "" },
           teacherModal: { open: false, editId: null, nama: "", email: "", nip: "", password: "", status: "Aktif", jenisGuru: "GURU KELAS", kelasAmpuhan: [], mapelAmpuhan: [] },
+          teacherAdminModal: { open: false, editId: null, kelas: "", mapel: "", jenisDokumen: "Modul Ajar / RPP", judulDokumen: "", semester: "1 (Ganjil)", tahunPelajaran: "2026/2027", statusKelengkapan: "Draft", fileUrl: "", catatan: "" },
           assessmentModal: { open: false, editId: null, mapel: "MATEMATIKA", jenisSumatif: "Sumatif Akhir Bab", judul: "", selectedClasses: [], allClassesSelected: false, semester: "1 (Ganjil)", tahunPelajaran: "2026/2027", durasi: 60, kktp: 75, isActive: true },
           questionModal: {
             open: false, editId: null, tipe: "PG", stimulusBacaan: "", selectedStimulusId: "", pertanyaan: "",
@@ -485,6 +502,29 @@
           } catch (_) {}
         }
         return compressedDataUrl;
+      }
+
+      async function uploadGenericDocFile(file, folder = "administrasi") {
+        if (file.size > 5 * 1024 * 1024) {
+          throw new Error("Ukuran dokumen maksimal 5 MB.");
+        }
+        if (!IS_PREVIEW && supabaseClient && supabaseClient.storage) {
+          try {
+            const ext = (file.name.split(".").pop() || "pdf").toLowerCase();
+            const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+            const { error } = await supabaseClient.storage.from(QUESTION_IMAGES_BUCKET).upload(path, file, { upsert: true });
+            if (!error) {
+              const { data } = supabaseClient.storage.from(QUESTION_IMAGES_BUCKET).getPublicUrl(path);
+              if (data?.publicUrl) return data.publicUrl;
+            }
+          } catch (_) {}
+        }
+        return new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = reject;
+          r.readAsDataURL(file);
+        });
       }
 
       // =======================================================================
@@ -652,7 +692,7 @@
             if (Array.isArray(qRes.data)) state.data.questions = qRes.data;
             if (Array.isArray(sesRes.data)) state.data.exam_sessions = sesRes.data;
           } else {
-            const [clsRes, subRes, stuRes, profRes, asmRes, qRes, sesRes, attRes] = await Promise.all([
+            const [clsRes, subRes, stuRes, profRes, asmRes, qRes, sesRes, attRes, tadmRes] = await Promise.all([
               supabaseClient.from("classes").select("*").order("nama_kelas", { ascending: true }),
               supabaseClient.from("subjects").select("*").order("nama_mapel", { ascending: true }),
               supabaseClient.from("students").select("*").order("nama_lengkap", { ascending: true }),
@@ -660,7 +700,8 @@
               supabaseClient.from("assessments").select("*").order("created_at", { ascending: false }),
               supabaseClient.from("questions").select("*").order("urutan", { ascending: true }),
               supabaseClient.from("exam_sessions").select("*"),
-              supabaseClient.from("attendance").select("*").order("tanggal", { ascending: false })
+              supabaseClient.from("attendance").select("*").order("tanggal", { ascending: false }),
+              supabaseClient.from("teacher_administrations").select("*").order("created_at", { ascending: false })
             ]);
             if (Array.isArray(clsRes.data)) state.data.classes = clsRes.data;
             if (Array.isArray(subRes.data)) state.data.subjects = subRes.data;
@@ -670,6 +711,7 @@
             if (Array.isArray(qRes.data)) state.data.questions = qRes.data;
             if (Array.isArray(sesRes.data)) state.data.exam_sessions = sesRes.data;
             if (Array.isArray(attRes.data)) state.data.attendance = attRes.data;
+            if (Array.isArray(tadmRes.data)) state.data.teacher_administrations = tadmRes.data;
           }
           if (notify) showToast("Data berhasil disinkronkan dari Supabase.", "success");
         } catch (err) {
@@ -1278,6 +1320,7 @@
           ...(admin ? [{ id: "teachers", label: "Data Akun Guru", icon: "user-check" }] : []),
           { id: "attendance", label: "Absensi Murid", icon: "calendar-check" },
           { id: "assessments", label: "Bank Soal & Ujian", icon: "file-text" },
+          { id: "teacher_admin", label: "Administrasi Guru", icon: "folder-check" },
           { id: "monitoring", label: "Monitoring Asesmen", icon: "monitor-check" },
           { id: "rekap", label: "Rekap Nilai & KKTP", icon: "award" },
           ...(admin ? [{ id: "school_settings", label: "Setting Identitas Sekolah", icon: "building-2" }] : []),
@@ -1293,6 +1336,7 @@
           case "teachers": mainHtml = renderTeachersPage(); break;
           case "attendance": mainHtml = renderAttendancePage(); break;
           case "assessments": mainHtml = renderAssessmentsPage(); break;
+          case "teacher_admin": mainHtml = renderTeacherAdminPage(); break;
           case "monitoring": mainHtml = renderMonitoringPage(); break;
           case "rekap": mainHtml = renderRekapPage(); break;
           case "school_settings": mainHtml = renderSchoolSettingsPage(); break;
@@ -1854,6 +1898,87 @@
         `;
       }
 
+      function getFilteredTeacherAdministrations() {
+        const prof = state.session?.profile;
+        const admin = isAdminUser(prof);
+        const list = (state.data.teacher_administrations || []).filter((item) => {
+          if (!admin && String(item.guru_id) !== String(prof?.id)) return false;
+          const okJenis = state.filters.admGuruJenis === "ALL" || item.jenis_dokumen === state.filters.admGuruJenis;
+          const okStatus = state.filters.admGuruStatus === "ALL" || item.status_kelengkapan === state.filters.admGuruStatus;
+          const q = state.filters.admGuruSearch.toLowerCase();
+          const okSearch = !q || item.judul_dokumen.toLowerCase().includes(q) || item.nama_guru.toLowerCase().includes(q) || item.mata_pelajaran.toLowerCase().includes(q);
+          return okJenis && okStatus && okSearch;
+        });
+        return list;
+      }
+
+      function renderTeacherAdminPage() {
+        const admin = isAdminUser(state.session?.profile);
+        const list = getFilteredTeacherAdministrations();
+        const cntLengkap = list.filter((x) => x.status_kelengkapan === "Lengkap").length;
+        const cntRevisi = list.filter((x) => x.status_kelengkapan === "Revisi").length;
+        const cntDraft = list.filter((x) => x.status_kelengkapan === "Draft").length;
+
+        return `
+          <div class="space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="glass-card rounded-2xl p-4"><div class="text-xl font-extrabold text-slate-900">${list.length}</div><div class="text-[11px] font-semibold text-slate-500">Total Dokumen</div></div>
+              <div class="glass-card rounded-2xl p-4"><div class="text-xl font-extrabold text-emerald-600">${cntLengkap}</div><div class="text-[11px] font-semibold text-slate-500">Lengkap</div></div>
+              <div class="glass-card rounded-2xl p-4"><div class="text-xl font-extrabold text-amber-600">${cntRevisi}</div><div class="text-[11px] font-semibold text-slate-500">Perlu Revisi</div></div>
+              <div class="glass-card rounded-2xl p-4"><div class="text-xl font-extrabold text-slate-600">${cntDraft}</div><div class="text-[11px] font-semibold text-slate-500">Draft</div></div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="filter-tadm-jenis" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                  <option value="ALL">Semua Jenis Dokumen</option>
+                  ${JENIS_ADMIN_GURU_OPTIONS.map((j) => `<option value="${escapeHtml(j)}" ${state.filters.admGuruJenis === j ? "selected" : ""}>${escapeHtml(j)}</option>`).join("")}
+                </select>
+                <select id="filter-tadm-status" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                  <option value="ALL">Semua Status</option>
+                  <option value="Lengkap" ${state.filters.admGuruStatus === "Lengkap" ? "selected" : ""}>Lengkap</option>
+                  <option value="Revisi" ${state.filters.admGuruStatus === "Revisi" ? "selected" : ""}>Revisi</option>
+                  <option value="Draft" ${state.filters.admGuruStatus === "Draft" ? "selected" : ""}>Draft</option>
+                </select>
+                <input type="text" id="filter-tadm-search" value="${escapeHtml(state.filters.admGuruSearch)}" placeholder="Cari judul / guru / mapel..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white" />
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-tadm-xlsx" class="btn-press px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Excel</button>
+                <button type="button" id="btn-tadm-pdf" class="btn-press px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">PDF</button>
+                <button type="button" id="btn-tadm-docx" class="btn-press px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Word (.docx)</button>
+                <button type="button" id="btn-tadm-print" class="btn-press px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Print</button>
+                <button type="button" id="btn-add-tadm" class="btn-press px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">+ Tambah Administrasi</button>
+              </div>
+            </div>
+
+            <div class="sapa-table-wrap">
+              <table class="sapa-table">
+                <thead><tr><th>Guru</th><th>Kelas &amp; Mapel</th><th>Jenis &amp; Judul Dokumen</th><th>Semester / TA</th><th>Status</th><th>Lampiran</th><th class="text-right">Aksi</th></tr></thead>
+                <tbody>
+                  ${list.length ? list.map((item) => `
+                    <tr>
+                      <td class="font-bold">${escapeHtml(item.nama_guru)}</td>
+                      <td class="text-xs"><div><b>${escapeHtml(item.kelas)}</b></div><div class="text-slate-500">${escapeHtml(item.mata_pelajaran)}</div></td>
+                      <td><div class="text-[11px] font-bold text-blue-700">${escapeHtml(item.jenis_dokumen)}</div><div class="font-semibold text-slate-900">${escapeHtml(item.judul_dokumen)}</div>${item.catatan ? `<div class="text-[11px] text-slate-500 italic">${escapeHtml(item.catatan)}</div>` : ""}</td>
+                      <td class="text-xs">${escapeHtml(item.semester)}<br/><span class="text-slate-400">${escapeHtml(item.tahun_pelajaran)}</span></td>
+                      <td>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${item.status_kelengkapan === "Lengkap" ? "bg-emerald-50 text-emerald-700" : item.status_kelengkapan === "Revisi" ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-600"}">${escapeHtml(item.status_kelengkapan)}</span>
+                        ${admin ? `<div class="mt-1 flex gap-1"><button type="button" data-verify-tadm="${item.id}|Lengkap" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">✓ Lengkap</button><button type="button" data-verify-tadm="${item.id}|Revisi" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">! Revisi</button></div>` : ""}
+                      </td>
+                      <td>${item.file_url ? `<a href="${escapeHtml(item.file_url)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold inline-block">Buka File</a>` : `<span class="text-xs text-slate-400">-</span>`}</td>
+                      <td class="text-right space-x-1">
+                        <button type="button" data-edit-tadm="${item.id}" class="btn-press px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">Edit</button>
+                        <button type="button" data-del-tadm="${item.id}" class="btn-press px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Hapus</button>
+                      </td>
+                    </tr>
+                  `).join("") : `<tr><td colspan="7" class="text-center py-8 text-slate-400">Belum ada daftar administrasi guru.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
       // =======================================================================
       // 12. PORTAL MURID & TAMPILAN UJIAN 5 TIPE SOAL (TANPA NILAI)
       // =======================================================================
@@ -2268,6 +2393,39 @@
               <p class="text-[11px] text-slate-500">Gunakan tombol "Template Excel" terlebih dahulu agar struktur kolom sesuai untuk 5 tipe soal.</p>
               <button type="button" data-close-modal="importQuestionModal" class="w-full py-2.5 rounded-xl bg-slate-100 text-xs font-bold">Tutup</button>
             </div>
+          </div>`;
+        }
+
+        if (m.teacherAdminModal.open) {
+          const tam = m.teacherAdminModal;
+          html += `<div class="fixed inset-0 z-[1000005] bg-slate-950/60 flex items-center justify-center p-4 overflow-y-auto">
+            <form id="form-tadm-modal" class="bg-white rounded-3xl p-6 max-w-lg w-full animate-modal space-y-3 my-8">
+              <h3 class="text-base font-extrabold">${tam.editId ? "Edit Administrasi Guru" : "Tambah Administrasi Guru"}</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <select id="inp-tadm-jenis" class="px-3 py-2 rounded-xl border text-xs font-semibold">${JENIS_ADMIN_GURU_OPTIONS.map((j) => `<option value="${escapeHtml(j)}" ${tam.jenisDokumen === j ? "selected" : ""}>${escapeHtml(j)}</option>`).join("")}</select>
+                <select id="inp-tadm-kelas" class="px-3 py-2 rounded-xl border text-xs font-semibold">${getAllowedClasses().map((c) => `<option value="${escapeHtml(c)}" ${tam.kelas === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}</select>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <select id="inp-tadm-mapel" class="px-3 py-2 rounded-xl border text-xs font-semibold">${getAllowedSubjects().map((s) => `<option value="${escapeHtml(s)}" ${tam.mapel === s ? "selected" : ""}>${escapeHtml(s)}</option>`).join("")}</select>
+                <select id="inp-tadm-sem" class="px-3 py-2 rounded-xl border text-xs font-semibold"><option value="1 (Ganjil)" ${tam.semester === "1 (Ganjil)" ? "selected" : ""}>1 (Ganjil)</option><option value="2 (Genap)" ${tam.semester === "2 (Genap)" ? "selected" : ""}>2 (Genap)</option></select>
+              </div>
+              <input type="text" id="inp-tadm-judul" required value="${escapeHtml(tam.judulDokumen)}" placeholder="Judul Dokumen (misal: Modul Ajar Bab 1)" class="w-full px-3.5 py-2.5 rounded-xl border text-xs" />
+              <div class="grid grid-cols-2 gap-2">
+                <input type="text" id="inp-tadm-ta" value="${escapeHtml(tam.tahunPelajaran)}" placeholder="Tahun Pelajaran (2026/2027)" class="px-3 py-2 rounded-xl border text-xs" />
+                <select id="inp-tadm-status" class="px-3 py-2 rounded-xl border text-xs font-bold">
+                  <option value="Draft" ${tam.statusKelengkapan === "Draft" ? "selected" : ""}>Draft</option>
+                  <option value="Lengkap" ${tam.statusKelengkapan === "Lengkap" ? "selected" : ""}>Lengkap</option>
+                  <option value="Revisi" ${tam.statusKelengkapan === "Revisi" ? "selected" : ""}>Revisi</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">Unggah Berkas (PDF/Word/Gambar, maks 5MB) atau Tempel Link</label>
+                <input type="file" id="inp-tadm-file" accept=".pdf,.doc,.docx,image/*" class="text-xs w-full mb-1.5" />
+                <input type="url" id="inp-tadm-url" value="${escapeHtml(tam.fileUrl)}" placeholder="https://... (otomatis terisi saat unggah berkas)" class="w-full px-3 py-2 rounded-xl border text-xs" />
+              </div>
+              <input type="text" id="inp-tadm-catatan" value="${escapeHtml(tam.catatan)}" placeholder="Catatan tambahan (opsional)" class="w-full px-3.5 py-2 rounded-xl border text-xs" />
+              <div class="flex gap-2 pt-2"><button type="button" data-close-modal="teacherAdminModal" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-xs font-bold">Batal</button><button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Simpan</button></div>
+            </form>
           </div>`;
         }
 
@@ -2845,6 +3003,111 @@
           localStorage.setItem(`sapa_print_id_${state.session.profile.id}`, JSON.stringify(pi));
           if (!IS_PREVIEW && supabaseClient) await supabaseClient.from("profiles").update({ print_identity_json: pi }).eq("id", state.session.profile.id);
           showToast("Identitas cetak disimpan.", "success");
+        };
+
+        // Teacher Administrations Events
+        const fTadmJ = document.getElementById("filter-tadm-jenis");
+        if (fTadmJ) fTadmJ.onchange = () => { state.filters.admGuruJenis = fTadmJ.value; renderApp(); };
+        const fTadmS = document.getElementById("filter-tadm-status");
+        if (fTadmS) fTadmS.onchange = () => { state.filters.admGuruStatus = fTadmS.value; renderApp(); };
+        const fTadmQ = document.getElementById("filter-tadm-search");
+        if (fTadmQ) fTadmQ.oninput = () => { state.filters.admGuruSearch = fTadmQ.value; renderApp(); };
+        const btnAddTadm = document.getElementById("btn-add-tadm");
+        if (btnAddTadm) btnAddTadm.onclick = () => {
+          state.modals.teacherAdminModal = {
+            open: true, editId: null, kelas: getAllowedClasses()[0] || "", mapel: getAllowedSubjects()[0] || "",
+            jenisDokumen: JENIS_ADMIN_GURU_OPTIONS[0], judulDokumen: "", semester: "1 (Ganjil)", tahunPelajaran: "2026/2027",
+            statusKelengkapan: "Draft", fileUrl: "", catatan: ""
+          };
+          renderApp();
+        };
+        document.querySelectorAll("[data-edit-tadm]").forEach((b) => b.onclick = () => {
+          const item = state.data.teacher_administrations.find((x) => String(x.id) === b.dataset.editTadm);
+          if (item) {
+            state.modals.teacherAdminModal = {
+              open: true, editId: item.id, kelas: item.kelas, mapel: item.mata_pelajaran,
+              jenisDokumen: item.jenis_dokumen, judulDokumen: item.judul_dokumen, semester: item.semester,
+              tahunPelajaran: item.tahun_pelajaran, statusKelengkapan: item.status_kelengkapan,
+              fileUrl: item.file_url || "", catatan: item.catatan || ""
+            };
+            renderApp();
+          }
+        });
+        document.querySelectorAll("[data-del-tadm]").forEach((b) => b.onclick = async () => {
+          const id = b.dataset.delTadm;
+          if (!IS_PREVIEW && supabaseClient) await supabaseClient.from("teacher_administrations").delete().eq("id", id);
+          state.data.teacher_administrations = state.data.teacher_administrations.filter((x) => String(x.id) !== id);
+          showToast("Administrasi guru dihapus.", "success"); renderApp();
+        });
+        document.querySelectorAll("[data-verify-tadm]").forEach((b) => b.onclick = async () => {
+          const [id, st] = b.dataset.verifyTadm.split("|");
+          const item = state.data.teacher_administrations.find((x) => String(x.id) === id);
+          if (item) {
+            item.status_kelengkapan = st;
+            if (!IS_PREVIEW && supabaseClient) await supabaseClient.from("teacher_administrations").update({ status_kelengkapan: st }).eq("id", id);
+            showToast(`Status diperbarui menjadi ${st}.`, "success"); renderApp();
+          }
+        });
+        const inpTadmFile = document.getElementById("inp-tadm-file");
+        if (inpTadmFile) inpTadmFile.onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          try {
+            const url = await uploadGenericDocFile(file, "administrasi");
+            state.modals.teacherAdminModal.fileUrl = url;
+            const urlInp = document.getElementById("inp-tadm-url");
+            if (urlInp) urlInp.value = url;
+            showToast("Berkas berhasil diunggah.", "success");
+          } catch (err) { showToast(err.message, "error"); }
+        };
+        const formTadm = document.getElementById("form-tadm-modal");
+        if (formTadm) formTadm.onsubmit = async (e) => {
+          e.preventDefault();
+          const prof = state.session.profile;
+          const payload = {
+            guru_id: prof.id,
+            nama_guru: prof.nama_lengkap,
+            kelas: document.getElementById("inp-tadm-kelas").value,
+            mata_pelajaran: document.getElementById("inp-tadm-mapel").value,
+            jenis_dokumen: document.getElementById("inp-tadm-jenis").value,
+            judul_dokumen: document.getElementById("inp-tadm-judul").value.trim(),
+            semester: document.getElementById("inp-tadm-sem").value,
+            tahun_pelajaran: document.getElementById("inp-tadm-ta").value.trim() || "2026/2027",
+            status_kelengkapan: document.getElementById("inp-tadm-status").value,
+            file_url: document.getElementById("inp-tadm-url").value.trim(),
+            catatan: document.getElementById("inp-tadm-catatan").value.trim()
+          };
+          const eid = state.modals.teacherAdminModal.editId;
+          if (!IS_PREVIEW && supabaseClient) {
+            if (eid) {
+              delete payload.guru_id; delete payload.nama_guru;
+              await supabaseClient.from("teacher_administrations").update(payload).eq("id", eid);
+            } else {
+              await supabaseClient.from("teacher_administrations").insert([payload]);
+            }
+            await fetchAllData(false);
+          } else {
+            if (eid) Object.assign(state.data.teacher_administrations.find((x) => x.id === eid), payload);
+            else state.data.teacher_administrations.push({ id: "tadm_" + Date.now(), ...payload });
+          }
+          state.modals.teacherAdminModal.open = false; showToast("Administrasi guru disimpan.", "success"); renderApp();
+        };
+        const buildTadmRows = () => getFilteredTeacherAdministrations().map((x, i) => [i + 1, x.nama_guru, x.kelas, x.mata_pelajaran, x.jenis_dokumen, x.judul_dokumen, x.status_kelengkapan]);
+        const btnTadmXlsx = document.getElementById("btn-tadm-xlsx");
+        if (btnTadmXlsx && window.XLSX) btnTadmXlsx.onclick = () => {
+          const wb = window.XLSX.utils.book_new();
+          window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet([["No", "Guru", "Kelas", "Mapel", "Jenis Dokumen", "Judul", "Status"], ...buildTadmRows()]), "Administrasi_Guru");
+          window.XLSX.writeFile(wb, "Daftar_Administrasi_Guru_SAPA.xlsx");
+        };
+        const btnTadmPdf = document.getElementById("btn-tadm-pdf");
+        if (btnTadmPdf) btnTadmPdf.onclick = () => exportPdfTableDocument("DAFTAR ADMINISTRASI GURU", "", ["No", "Guru", "Kelas", "Mapel", "Jenis Dokumen", "Judul", "Status"], buildTadmRows(), "Daftar_Administrasi_Guru_SAPA.pdf");
+        const btnTadmDocx = document.getElementById("btn-tadm-docx");
+        if (btnTadmDocx) btnTadmDocx.onclick = () => exportDocxTableDocument("DAFTAR ADMINISTRASI GURU", "", ["No", "Guru", "Kelas", "Mapel", "Jenis Dokumen", "Judul", "Status"], buildTadmRows(), "Daftar_Administrasi_Guru_SAPA.docx");
+        const btnTadmPrint = document.getElementById("btn-tadm-print");
+        if (btnTadmPrint) btnTadmPrint.onclick = () => {
+          const rows = buildTadmRows();
+          document.getElementById("sapa-print-area").innerHTML = `<div class="doc-paper-sheet a4-landscape">${buildOfficialKopHtml()}<h3 style="text-align:center;">DAFTAR ADMINISTRASI GURU</h3><table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse;margin-top:12px;"><thead><tr><th>No</th><th>Guru</th><th>Kelas</th><th>Mapel</th><th>Jenis Dokumen</th><th>Judul</th><th>Status</th></tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>${buildSignatureHtml()}</div>`;
+          window.print();
         };
 
         // Student Portal & Active Exam Events
