@@ -1,0 +1,2941 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B192C" />
+  <title>SAPA — Sistem Administrasi &amp; Penilaian Akademik</title>
+
+  <!-- PWA Manifest 1-File (Data URI) -->
+  <link rel="manifest" href='data:application/manifest+json,{"name":"SAPA — Sistem Administrasi & Penilaian Akademik","short_name":"SAPA","start_url":".","display":"standalone","background_color":"#ffffff","theme_color":"#0B192C","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 128 128%27%3E%3Crect width=%27128%27 height=%27128%27 rx=%2728%27 fill=%27%230B192C%27/%3E%3Ctext x=%2750%25%27 y=%2758%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27Arial,sans-serif%27 font-weight=%27900%27 font-size=%2756%27 fill=%27%23ffffff%27%3ES%3Ctspan fill=%27%23fcd34d%27%3EP%3C/tspan%3E%3C/text%3E%3C/svg%3E","sizes":"128x128","type":"image/svg+xml"}]}' />
+
+  <!-- Font Utama: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"]
+          },
+          boxShadow: {
+            glass: "0 8px 32px 0 rgba(15, 23, 42, 0.08)",
+            soft: "0 20px 50px -15px rgba(15, 23, 42, 0.14)"
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons, SheetJS (XLSX), jsPDF, AutoTable, docx, Supabase v2 -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background-color: #ffffff;
+    }
+
+    @keyframes sapaFadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes sapaModalScaleIn {
+      from { opacity: 0; transform: scale(0.95) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes sapaSheetSlideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-page { animation: sapaFadeSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .animate-modal { animation: sapaModalScaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .animate-sheet { animation: sapaSheetSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    .btn-press { transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease; }
+    .btn-press:active { transform: scale(0.97); }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      box-shadow: 0 8px 30px -10px rgba(15, 23, 42, 0.06);
+    }
+
+    /* Word-like Rich Text Editor */
+    .sapa-rte-toolbar button {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      transition: background 0.15s;
+    }
+    .sapa-rte-toolbar button:hover { background: #e2e8f0; color: #0f172a; }
+    .sapa-rte-editor {
+      min-height: 110px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 12px 14px;
+      background: #ffffff;
+      outline: none;
+      font-size: 0.875rem;
+      line-height: 1.6;
+      color: #0f172a;
+    }
+    .sapa-rte-editor table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+    .sapa-rte-editor td, .sapa-rte-editor th { border: 1px solid #cbd5e1; padding: 4px 8px; }
+    .sapa-rte-editor ul { list-style: disc; padding-left: 1.4rem; }
+    .sapa-rte-editor ol { list-style: decimal; padding-left: 1.4rem; }
+
+    @media screen {
+      body.sapa-fullpage-active > *:not(#sapa-root):not(#sapa-print-area):not(#sapa-toast-container) {
+        display: none !important;
+        visibility: hidden !important;
+      }
+      #sapa-root {
+        position: fixed;
+        inset: 0;
+        z-index: 999999;
+        width: 100%;
+        height: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+        background: radial-gradient(circle at top right, #eff6ff 0%, #f8fafc 45%, #ffffff 100%);
+      }
+      #sapa-print-area { display: none; }
+    }
+
+    .sapa-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 1rem;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+    }
+    .sapa-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; }
+    .sapa-table thead tr { background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+    .sapa-table th { padding: 0.75rem 1rem; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; white-space: nowrap; }
+    .sapa-table td { padding: 0.8rem 1rem; color: #1e293b; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    .sapa-table tbody tr:hover { background: #f8fafc; }
+
+    body.sapa-focus-exam-active #sapa-root { user-select: none; -webkit-user-select: none; }
+    body.sapa-focus-exam-active input[type="text"], body.sapa-focus-exam-active textarea { user-select: text; -webkit-user-select: text; }
+
+    .doc-paper-sheet {
+      background: #ffffff;
+      color: #0f172a;
+      font-family: "Times New Roman", Times, serif !important;
+      margin: 0 auto 24px auto;
+      padding: 14mm 16mm;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+      border: 1px solid #cbd5e1;
+      line-height: 1.42;
+    }
+    .doc-paper-sheet * { font-family: "Times New Roman", Times, serif !important; }
+    .doc-paper-sheet.a4-portrait { width: 210mm; min-height: 297mm; }
+    .doc-paper-sheet.a4-landscape { width: 297mm; min-height: 210mm; }
+    .doc-paper-sheet.f4-portrait { width: 215mm; min-height: 330mm; }
+    .doc-paper-sheet.f4-landscape { width: 330mm; min-height: 215mm; }
+    .doc-page-break { page-break-after: always; break-after: page; }
+    .doc-page-break:last-child { page-break-after: auto; break-after: auto; }
+
+    @media print {
+      @page { margin: 10mm 12mm; }
+      html, body { height: auto !important; overflow: visible !important; background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      body.sapa-fullpage-active > *:not(#sapa-print-area), #sapa-root, #sapa-toast-container { display: none !important; }
+      #sapa-print-area { display: block !important; position: static !important; width: 100% !important; background: #fff !important; }
+      #sapa-print-area .doc-paper-sheet { box-shadow: none !important; border: none !important; margin: 0 !important; padding: 0 !important; width: 100% !important; min-height: auto !important; }
+    }
+  </style>
+</head>
+<body class="sapa-fullpage-active text-slate-900 antialiased">
+  <div id="sapa-root"></div>
+  <div id="sapa-print-area"></div>
+  <div id="sapa-toast-container" class="fixed bottom-20 lg:bottom-4 right-4 z-[1000010] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =======================================================================
+      // 1. SAKLAR DEPLOYMENT & KONFIGURASI SUPABASE
+      // =======================================================================
+      const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY ke Produksi
+      const SUPABASE_URL = "https://oayxmidosjxirssttpef.supabase.co";
+      const SUPABASE_ANON_KEY = "sb_publishable_zV3AhiAG04f2GDNKRmonGw_Hivbabt3";
+
+      let supabaseClient = null;
+      if (!IS_PREVIEW) {
+        try {
+          if (window.supabase && typeof window.supabase.createClient === "function" && SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_URL.includes("URL_SUPABASE")) {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+          }
+        } catch (err) {
+          console.warn("Supabase init error:", err);
+        }
+      }
+
+      // Registrasi Service Worker PWA 1-File (Blob)
+      if ("serviceWorker" in navigator) {
+        try {
+          const swCode = `self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));`;
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        } catch (_) {}
+      }
+
+      const MAX_EXAM_VIOLATIONS = 5;
+      const SESSION_TIMEOUT_SECONDS = 120;
+      const FORCE_LOGOUT_PREFIX = "__FORCE_LOGOUT__";
+      const QUESTION_IMAGES_BUCKET = "question-images";
+
+      const JENIS_GURU_OPTIONS = [
+        "GURU KELAS",
+        "GURU PAI",
+        "GURU PJOK",
+        "GURU BAHASA INGGRIS",
+        "GURU BAHASA ACEH",
+        "GURU MAPEL LAINNYA"
+      ];
+      const JENIS_SUMATIF_OPTIONS = ["Sumatif Akhir Bab", "Sumatif Tengah Semester", "Sumatif Akhir Semester"];
+      const DEFAULT_SUBJECTS = [
+        { id: "sub_1", nama_mapel: "MATEMATIKA", kode_mapel: "MTK" },
+        { id: "sub_2", nama_mapel: "BAHASA INDONESIA", kode_mapel: "BIND" }
+      ];
+
+      // =======================================================================
+      // 2. DATA DUMMY MINIMALIS (HANYA AKTIF JIKA IS_PREVIEW === true)
+      // =======================================================================
+      function buildPreviewDummyData() {
+        if (!IS_PREVIEW) {
+          return { classes: [], subjects: [], students: [], profiles: [], assessments: [], questions: [], exam_sessions: [], attendance: [] };
+        }
+        return {
+          classes: [
+            { id: "cls_1", nama_kelas: "Kelas 5A" },
+            { id: "cls_2", nama_kelas: "Kelas 5B" }
+          ],
+          subjects: [...DEFAULT_SUBJECTS],
+          profiles: [
+            { id: "prof_admin", nama_lengkap: "Administrator SAPA", email: "admin@sdn40bna.sch.id", nip: "198001012005011001", role: "admin", jenis_guru: "ADMINISTRATOR", kelas_ampuhan: "Semua Kelas", mapel_ampuhan: "Semua Mapel", status: "Aktif" },
+            { id: "prof_guru", nama_lengkap: "Siti Rahmah, S.Pd", email: "guru5a@sdn40bna.sch.id", nip: "199203122019032004", role: "guru", jenis_guru: "GURU KELAS", kelas_ampuhan: "Kelas 5A", mapel_ampuhan: "MATEMATIKA, BAHASA INDONESIA", status: "Aktif" }
+          ],
+          students: [
+            { id: "stu_1", nama_lengkap: "Ahmad Fauzan", jenis_kelamin: "L", kelas: "Kelas 5A", token: "SP7K2M9", access_code: "SP7K2M9", foto_url: "", is_blocked: false, active_session_id: null, active_device_info: null, last_active_at: null },
+            { id: "stu_2", nama_lengkap: "Cut Nadia Putri", jenis_kelamin: "P", kelas: "Kelas 5A", token: "SP4R8N1", access_code: "SP4R8N1", foto_url: "", is_blocked: false, active_session_id: null, active_device_info: null, last_active_at: null }
+          ],
+          assessments: [
+            { id: "asm_1", judul: "Sumatif Tengah Semester Ganjil", mata_pelajaran: "MATEMATIKA", jenis_sumatif: "Sumatif Tengah Semester", kelas_target: "Kelas 5A", semester: "1 (Ganjil)", tahun_pelajaran: "2026/2027", durasi_menit: 60, kktp: 75, is_active: true, created_by: "prof_guru", created_at: new Date().toISOString() }
+          ],
+          questions: [
+            { id: "q_1", assessment_id: "asm_1", urutan: 1, tipe: "PG", stimulus_bacaan: "<p><b>Perhatikan soal berikut dengan teliti!</b></p>", stimulus_group: "stim_demo", pertanyaan: "<p>Hasil dari <b>25 × 4</b> adalah ...</p>", gambar_url: "", opsi_json: ["80", "90", "100", "120"], kunci_jawaban: "C", aturan_nilai_json: { mode: "proportional", penalty: false }, poin: 25 },
+            { id: "q_2", assessment_id: "asm_1", urutan: 2, tipe: "PGK", stimulus_bacaan: "", stimulus_group: "", pertanyaan: "<p>Pilih <b>3 bilangan prima</b> di bawah ini!</p>", gambar_url: "", opsi_json: ["2", "4", "5", "7"], kunci_jawaban: "A,C,D", aturan_nilai_json: { mode: "proportional", penalty: false }, poin: 25 },
+            { id: "q_3", assessment_id: "asm_1", urutan: 3, tipe: "BS", stimulus_bacaan: "", stimulus_group: "", pertanyaan: "<p>Tentukan Benar (B) atau Salah (S) pernyataan berikut:</p>", gambar_url: "", opsi_json: ["Segitiga memiliki 3 sisi", "Persegi memiliki 5 sudut"], kunci_jawaban: "B|S", aturan_nilai_json: { mode: "proportional", penalty: false }, poin: 25 },
+            { id: "q_4", assessment_id: "asm_1", urutan: 4, tipe: "JODOH", stimulus_bacaan: "", stimulus_group: "", pertanyaan: "<p>Pasangkan bangun datar dengan jumlah sisinya!</p>", gambar_url: "", opsi_json: [{ left: "Segitiga", right: "3 sisi" }, { left: "Persegi", right: "4 sisi" }, { left: "Segi Lima", right: "5 sisi" }], kunci_jawaban: "3 sisi|4 sisi|5 sisi", aturan_nilai_json: { mode: "proportional", penalty: false }, poin: 25 }
+          ],
+          exam_sessions: [
+            { id: "ses_1", assessment_id: "asm_1", student_id: "stu_2", status: "selesai", jawaban_json: { q_1: "C", q_2: "A,C,D", q_3: "B|S", q_4: "3 sisi|4 sisi|5 sisi" }, detail_skor_json: { q_1: 25, q_2: 25, q_3: 25, q_4: 25 }, pelanggaran_fokus: 0, skor: 100, started_at: new Date().toISOString() }
+          ],
+          attendance: [
+            { id: "att_1", student_id: "stu_1", kelas: "Kelas 5A", tanggal: getTodayIso(), status: "H", catatan_audit: [] }
+          ]
+        };
+      }
+
+      // =======================================================================
+      // 3. STATE GLOBAL APLIKASI
+      // =======================================================================
+      const DEFAULT_SCHOOL_SETTINGS = {
+        gov_line1: "PEMERINTAH KOTA BANDA ACEH",
+        gov_line2: "DINAS PENDIDIKAN DAN KEBUDAYAAN",
+        school_name: "SD NEGERI 40 BANDA ACEH",
+        school_address: "Jl. Nyak Adam Kamil I, Neusu Jaya, Kec. Baiturrahman, Kota Banda Aceh",
+        school_city: "Banda Aceh",
+        nama_kepsek: "",
+        nip_kepsek: "",
+        max_image_size_mb: 2
+      };
+
+      const state = {
+        loginTab: "staff",
+        showStaffPassword: false,
+        loading: false,
+        syncing: false,
+        activeMenu: "dashboard",
+        sidebarCollapsed: localStorage.getItem("sapa_sidebar_collapsed_v1") === "true",
+        mobileMoreSheetOpen: false,
+        session: null,
+        _activeExam: null,
+        _isAuthorizedExamExit: false,
+        _violationModal: { open: false, reason: "", timestamp: "", count: 0, max: MAX_EXAM_VIOLATIONS },
+        _preExamPrayerModal: { open: false, assessmentId: "", title: "", mapel: "", durasi: 60, isResume: false },
+        _postExamThanksModal: { open: false, title: "", mapel: "" },
+        _submitConfirmOpen: false,
+        _authAlertModal: { open: false, title: "", message: "" },
+        data: buildPreviewDummyData(),
+        settings: {
+          school: { ...DEFAULT_SCHOOL_SETTINGS },
+          printIdentity: null
+        },
+        filters: {
+          studentClass: "ALL",
+          studentSearch: "",
+          attendanceTab: "input",
+          attendanceClass: "",
+          attendanceDate: "",
+          attRekapClass: "",
+          attRekapStartDate: "",
+          attRekapEndDate: "",
+          assessmentViewMode: "list",
+          selectedAssessmentId: "",
+          asmSearch: "",
+          asmMapel: "ALL",
+          asmKelas: "ALL",
+          monClass: "ALL",
+          monJudul: "ALL",
+          monSearch: "",
+          rekapClass: "",
+          rekapAssessmentId: ""
+        },
+        previewModal: { open: false, type: "", params: {}, paperSize: "a4", orientation: "portrait" },
+        modals: {
+          logoutConfirmModal: { open: false },
+          classModal: { open: false, editId: null, namaKelas: "" },
+          subjectModal: { open: false, editId: null, namaMapel: "", kodeMapel: "" },
+          studentModal: { open: false, editId: null, nama: "", jk: "L", kelas: "", token: "", fotoUrl: "" },
+          bulkStudentModal: { open: false, kelas: "", rawText: "" },
+          teacherModal: { open: false, editId: null, nama: "", email: "", nip: "", password: "", status: "Aktif", jenisGuru: "GURU KELAS", kelasAmpuhan: [], mapelAmpuhan: [] },
+          assessmentModal: { open: false, editId: null, mapel: "MATEMATIKA", jenisSumatif: "Sumatif Akhir Bab", judul: "", selectedClasses: [], allClassesSelected: false, semester: "1 (Ganjil)", tahunPelajaran: "2026/2027", durasi: 60, kktp: 75, isActive: true },
+          questionModal: {
+            open: false, editId: null, tipe: "PG", stimulusBacaan: "", selectedStimulusId: "", pertanyaan: "",
+            opsiA: "", opsiB: "", opsiC: "", opsiD: "", opsiImgA: "", opsiImgB: "", opsiImgC: "", opsiImgD: "",
+            kunci: "A", pgkKeys: ["A"], pgkMode: "proportional",
+            bsItems: [{ text: "", key: "B" }],
+            isianKey: "",
+            jodohPairs: [{ left: "", right: "" }, { left: "", right: "" }],
+            poin: 5, gambarUrl: "", isUploadingImage: false
+          },
+          importQuestionModal: { open: false, rows: [], fileName: "" },
+          editAttendanceModal: { open: false, recordId: null, studentId: "", studentName: "", kelas: "", tanggal: "", oldStatus: "", newStatus: "H", auditHistory: [] },
+          resetExamModal: { open: false, studentObj: null, sessionId: "", assessmentId: "" }
+        }
+      };
+
+      let heartbeatIntervalId = null;
+      let examTimerIntervalId = null;
+      let examVisibilityHandler = null;
+      let examBlurHandler = null;
+      let examKeydownHandler = null;
+      let examFullscreenHandler = null;
+
+      // =======================================================================
+      // 4. UTILITAS, SANITIZER HTML, HASHING, & KOMPRESI GAMBAR
+      // =======================================================================
+      function escapeHtml(val) {
+        if (val === null || val === undefined) return "";
+        return String(val).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+
+      function sanitizeRichHtml(html) {
+        if (!html) return "";
+        const doc = new DOMParser().parseFromString(String(html), "text/html");
+        const allowed = new Set(["B", "STRONG", "I", "EM", "U", "S", "SUB", "SUP", "P", "BR", "UL", "OL", "LI", "DIV", "SPAN", "TABLE", "THEAD", "TBODY", "TR", "TH", "TD"]);
+        function clean(node) {
+          Array.from(node.childNodes).forEach((child) => {
+            if (child.nodeType === 1) {
+              if (!allowed.has(child.tagName)) {
+                child.replaceWith(...Array.from(child.childNodes));
+              } else {
+                Array.from(child.attributes).forEach((attr) => {
+                  if (!["style", "align", "colspan", "rowspan"].includes(attr.name.toLowerCase())) {
+                    child.removeAttribute(attr.name);
+                  }
+                });
+                clean(child);
+              }
+            }
+          });
+        }
+        clean(doc.body);
+        return doc.body.innerHTML;
+      }
+
+      function stripHtmlTags(html) {
+        const div = document.createElement("div");
+        div.innerHTML = String(html || "");
+        return (div.textContent || div.innerText || "").trim();
+      }
+
+      async function sha256Hex(text) {
+        const enc = new TextEncoder().encode(String(text));
+        const buf = await crypto.subtle.digest("SHA-256", enc);
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+
+      function getTodayIso() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+
+      function getDefaultMonthStartIso() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+      }
+
+      function formatIndonesianFullDate(input) {
+        if (!input) return "-";
+        const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+        const clean = String(input).slice(0, 10).split("-");
+        if (clean.length === 3 && months[Number(clean[1]) - 1]) {
+          return `${Number(clean[2])} ${months[Number(clean[1]) - 1]} ${clean[0]}`;
+        }
+        return String(input);
+      }
+
+      function formatDurationClock(totalSec) {
+        const s = Math.max(0, Math.floor(Number(totalSec) || 0));
+        const hrs = Math.floor(s / 3600);
+        const mins = Math.floor((s % 3600) / 60);
+        const secs = s % 60;
+        return hrs > 0
+          ? `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`
+          : `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      }
+
+      function showToast(message, type = "info") {
+        const container = document.getElementById("sapa-toast-container");
+        if (!container) return;
+        const colors = {
+          success: "bg-emerald-600 text-white border-emerald-500",
+          error: "bg-rose-600 text-white border-rose-500",
+          warning: "bg-amber-500 text-slate-950 border-amber-400",
+          info: "bg-slate-900 text-white border-slate-700"
+        };
+        const el = document.createElement("div");
+        el.className = `pointer-events-auto animate-modal px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-semibold ${colors[type] || colors.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 220); }, 3200);
+      }
+
+      function generateRandomToken() {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let out = "SP";
+        for (let i = 0; i < 5; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+        return out;
+      }
+
+      async function compressImageFileToWebp(file, maxW = 800, maxH = 800, quality = 0.8) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              let w = img.width, h = img.height;
+              if (w > maxW || h > maxH) {
+                const ratio = Math.min(maxW / w, maxH / h);
+                w = Math.round(w * ratio);
+                h = Math.round(h * ratio);
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = w; canvas.height = h;
+              canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL("image/webp", quality));
+            };
+            img.onerror = () => resolve(reader.result);
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function uploadFileToBucketOrDataUrl(file, folder = "soal", maxW = 800, maxH = 800) {
+        const maxMB = Number(state.settings.school.max_image_size_mb || 2);
+        if (file.size > maxMB * 1024 * 1024) {
+          throw new Error(`Ukuran gambar melebihi batas ${maxMB} MB.`);
+        }
+        const compressedDataUrl = await compressImageFileToWebp(file, maxW, maxH, 0.8);
+        if (!IS_PREVIEW && supabaseClient && supabaseClient.storage) {
+          try {
+            const res = await fetch(compressedDataUrl);
+            const blob = await res.blob();
+            const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.webp`;
+            const { error } = await supabaseClient.storage.from(QUESTION_IMAGES_BUCKET).upload(path, blob, { contentType: "image/webp", upsert: true });
+            if (!error) {
+              const { data } = supabaseClient.storage.from(QUESTION_IMAGES_BUCKET).getPublicUrl(path);
+              if (data?.publicUrl) return data.publicUrl;
+            }
+          } catch (_) {}
+        }
+        return compressedDataUrl;
+      }
+
+      // =======================================================================
+      // 5. HAK AKSES GURU STRICT SCOPING (KELAS AMPUHAN & MAPEL AMPUHAN)
+      // =======================================================================
+      function isAdminUser(profile) {
+        if (!profile) return false;
+        const r = String(profile.role || "").toLowerCase();
+        return r === "admin" || r === "administrator";
+      }
+
+      function getAllowedClasses() {
+        const all = state.data.classes.map((c) => c.nama_kelas).filter(Boolean);
+        const prof = state.session?.profile;
+        if (!prof || isAdminUser(prof)) return all;
+        const raw = String(prof.kelas_ampuhan || "").trim();
+        if (!raw || raw.toLowerCase() === "semua kelas") return all;
+        const allowed = raw.split(",").map((s) => s.trim()).filter(Boolean);
+        return all.filter((c) => allowed.includes(c));
+      }
+
+      function getAllowedSubjects() {
+        const all = state.data.subjects.map((s) => String(s.nama_mapel || "").trim().toUpperCase()).filter(Boolean);
+        const prof = state.session?.profile;
+        if (!prof || isAdminUser(prof)) return all;
+        const raw = String(prof.mapel_ampuhan || "").trim();
+        if (!raw || raw.toLowerCase() === "semua mapel") return all;
+        const allowed = raw.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean);
+        return all.filter((m) => allowed.includes(m));
+      }
+
+      function getAllowedStudents() {
+        const allowedCls = getAllowedClasses();
+        return state.data.students.filter((s) => allowedCls.includes(s.kelas));
+      }
+
+      function getAllowedAssessmentsForStaff() {
+        const prof = state.session?.profile;
+        if (!prof || isAdminUser(prof)) return state.data.assessments;
+        const allowedCls = getAllowedClasses();
+        const allowedSub = getAllowedSubjects();
+        return state.data.assessments.filter((a) => {
+          const mapelMatch = allowedSub.includes(String(a.mata_pelajaran || "").trim().toUpperCase());
+          const target = String(a.kelas_target || "").trim();
+          const targets = target.toLowerCase() === "semua kelas" ? allowedCls : target.split(",").map((s) => s.trim());
+          const classMatch = targets.some((t) => allowedCls.includes(t));
+          return mapelMatch && classMatch;
+        });
+      }
+
+      function getDefaultPrintIdentityForProfile(prof) {
+        const sch = state.settings.school;
+        return {
+          mengetahuiLabel: "Mengetahui,",
+          jabatanKepsek: "Kepala Sekolah",
+          namaKepsek: sch.nama_kepsek || "",
+          nipKepsek: sch.nip_kepsek || "",
+          tempatCetak: sch.school_city || "Banda Aceh",
+          tanggalCetakIso: getTodayIso(),
+          jabatanGuru: isAdminUser(prof) ? "Administrator" : (prof?.jenis_guru || "Guru"),
+          namaGuru: prof?.nama_lengkap || "",
+          nipGuru: prof?.nip || ""
+        };
+      }
+
+      function loadUserPrintIdentity(prof) {
+        const def = getDefaultPrintIdentityForProfile(prof);
+        if (!prof) return def;
+        if (prof.print_identity_json && typeof prof.print_identity_json === "object") {
+          return { ...def, ...prof.print_identity_json };
+        }
+        try {
+          const raw = localStorage.getItem(`sapa_print_id_${prof.id}`);
+          if (raw) return { ...def, ...JSON.parse(raw) };
+        } catch (_) {}
+        return def;
+      }
+
+      // =======================================================================
+      // 6. ENGINE PENILAIAN 5 TIPE SOAL OTOMATIS (PG, PGK, BS, ISIAN, JODOH)
+      // =======================================================================
+      function computeQuestionScore(q, rawAnswer) {
+        const poin = Number(q.poin || 0);
+        const userRaw = String(rawAnswer || "").trim();
+        const keyRaw = String(q.kunci_jawaban || "").trim();
+        const tipe = String(q.tipe || "PG").toUpperCase();
+        const aturan = q.aturan_nilai_json || { mode: "proportional", penalty: false };
+        const mode = aturan.mode || "proportional";
+
+        if (!userRaw || !keyRaw) return 0;
+
+        if (tipe === "PG") {
+          return userRaw.toUpperCase() === keyRaw.toUpperCase() ? poin : 0;
+        }
+        if (tipe === "PGK") {
+          const uArr = Array.from(new Set(userRaw.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean)));
+          const kArr = Array.from(new Set(keyRaw.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean)));
+          if (!kArr.length || !uArr.length) return 0;
+          let correct = 0, wrong = 0;
+          uArr.forEach((u) => { if (kArr.includes(u)) correct++; else wrong++; });
+          if (mode === "all_or_nothing") {
+            return (correct === kArr.length && wrong === 0) ? poin : 0;
+          }
+          if (mode === "proportional_penalty" || aturan.penalty) {
+            return Math.max(0, Number((((correct - wrong) / kArr.length) * poin).toFixed(2)));
+          }
+          return Number(((correct / kArr.length) * poin).toFixed(2));
+        }
+        if (tipe === "BS" || tipe === "JODOH") {
+          const uArr = userRaw.split("|").map((s) => s.trim().toUpperCase());
+          const kArr = keyRaw.split("|").map((s) => s.trim().toUpperCase());
+          if (!kArr.length) return 0;
+          let correct = 0;
+          kArr.forEach((k, idx) => { if (uArr[idx] && uArr[idx] === k) correct++; });
+          if (mode === "all_or_nothing") {
+            return correct === kArr.length ? poin : 0;
+          }
+          return Number(((correct / kArr.length) * poin).toFixed(2));
+        }
+        if (tipe === "ISIAN") {
+          const validKeys = keyRaw.split(";").map((s) => s.trim().toLowerCase()).filter(Boolean);
+          return validKeys.includes(userRaw.toLowerCase()) ? poin : 0;
+        }
+        return 0;
+      }
+
+      function computeTotalExamScore(questions, answersObj) {
+        let total = 0, maxPossible = 0;
+        const detail = {};
+        questions.forEach((q) => {
+          maxPossible += Number(q.poin || 0);
+          const sc = computeQuestionScore(q, answersObj[q.id]);
+          detail[q.id] = sc;
+          total += sc;
+        });
+        const finalScore = maxPossible > 0 ? Math.min(100, Number(((total / maxPossible) * 100).toFixed(2))) : Math.min(100, Number(total.toFixed(2)));
+        return { finalScore, detail };
+      }
+
+      // =======================================================================
+      // 7. SINKRONISASI SUPABASE (MODE PRODUKSI) & AUTENTIKASI HYBRID
+      // =======================================================================
+      async function fetchAllData(notify = false) {
+        if (IS_PREVIEW) {
+          if (notify) showToast("Mode Preview aktif (data lokal).", "info");
+          renderApp();
+          return;
+        }
+        if (!supabaseClient) return;
+        state.syncing = true;
+        renderApp();
+        try {
+          const isStudent = state.session?.role === "student";
+          const setRes = await supabaseClient.from("school_settings").select("*").eq("id", 1).maybeSingle();
+          if (setRes.data) state.settings.school = { ...DEFAULT_SCHOOL_SETTINGS, ...setRes.data };
+
+          if (isStudent) {
+            // AMAN: Murid TIDAK menarik profiles dan TIDAK menarik kunci_jawaban (pakai questions_student)
+            const [asmRes, qRes, sesRes] = await Promise.all([
+              supabaseClient.from("assessments").select("*").eq("is_active", true),
+              supabaseClient.from("questions_student").select("*").order("urutan", { ascending: true }),
+              supabaseClient.from("exam_sessions").select("*").eq("student_id", state.session.student.id)
+            ]);
+            if (Array.isArray(asmRes.data)) state.data.assessments = asmRes.data;
+            if (Array.isArray(qRes.data)) state.data.questions = qRes.data;
+            if (Array.isArray(sesRes.data)) state.data.exam_sessions = sesRes.data;
+          } else {
+            const [clsRes, subRes, stuRes, profRes, asmRes, qRes, sesRes, attRes] = await Promise.all([
+              supabaseClient.from("classes").select("*").order("nama_kelas", { ascending: true }),
+              supabaseClient.from("subjects").select("*").order("nama_mapel", { ascending: true }),
+              supabaseClient.from("students").select("*").order("nama_lengkap", { ascending: true }),
+              supabaseClient.from("profiles").select("id,nama_lengkap,email,nip,role,jenis_guru,kelas_ampuhan,mapel_ampuhan,status,print_identity_json,avatar_url,created_at").order("nama_lengkap", { ascending: true }),
+              supabaseClient.from("assessments").select("*").order("created_at", { ascending: false }),
+              supabaseClient.from("questions").select("*").order("urutan", { ascending: true }),
+              supabaseClient.from("exam_sessions").select("*"),
+              supabaseClient.from("attendance").select("*").order("tanggal", { ascending: false })
+            ]);
+            if (Array.isArray(clsRes.data)) state.data.classes = clsRes.data;
+            if (Array.isArray(subRes.data)) state.data.subjects = subRes.data;
+            if (Array.isArray(stuRes.data)) state.data.students = stuRes.data;
+            if (Array.isArray(profRes.data)) state.data.profiles = profRes.data;
+            if (Array.isArray(asmRes.data)) state.data.assessments = asmRes.data;
+            if (Array.isArray(qRes.data)) state.data.questions = qRes.data;
+            if (Array.isArray(sesRes.data)) state.data.exam_sessions = sesRes.data;
+            if (Array.isArray(attRes.data)) state.data.attendance = attRes.data;
+          }
+          if (notify) showToast("Data berhasil disinkronkan dari Supabase.", "success");
+        } catch (err) {
+          if (notify) showToast("Gagal sinkronisasi: " + (err.message || ""), "error");
+        } finally {
+          state.syncing = false;
+          renderApp();
+        }
+      }
+
+      async function handleStaffLogin(identifierInput, passwordInput) {
+        const idClean = String(identifierInput || "").trim();
+        const pwClean = String(passwordInput || "").trim();
+        if (!idClean || !pwClean) return;
+
+        if (IS_PREVIEW) {
+          const found = state.data.profiles.find((p) => p.email.toLowerCase() === idClean.toLowerCase() || p.nip === idClean);
+          if (!found) {
+            state._authAlertModal = { open: true, title: "Preview: Akun Tidak Ditemukan", message: "Gunakan tombol Quick Login di bawah untuk mencoba Mode Preview." };
+            renderApp(); return;
+          }
+          state.session = { role: "staff", profile: found };
+          state.settings.printIdentity = loadUserPrintIdentity(found);
+          showToast(`Mode Preview: Masuk sebagai ${found.nama_lengkap}`, "success");
+          renderApp(); return;
+        }
+
+        if (!supabaseClient) {
+          state._authAlertModal = { open: true, title: "Konfigurasi Supabase Kosong", message: "Isi SUPABASE_URL dan SUPABASE_ANON_KEY terlebih dahulu." };
+          renderApp(); return;
+        }
+
+        state.loading = true;
+        renderApp();
+        try {
+          let matchedProfile = null;
+          // 1. Coba login Admin/Staff via Supabase Auth (signInWithPassword)
+          if (idClean.includes("@")) {
+            const { data: authData, error: authErr } = await supabaseClient.auth.signInWithPassword({ email: idClean, password: pwClean });
+            if (!authErr && authData?.user) {
+              const { data: profData } = await supabaseClient.from("profiles").select("*").eq("email", idClean).maybeSingle();
+              matchedProfile = profData || {
+                id: authData.user.id,
+                nama_lengkap: authData.user.email.split("@")[0],
+                email: authData.user.email,
+                role: "admin",
+                jenis_guru: "ADMINISTRATOR",
+                kelas_ampuhan: "Semua Kelas",
+                mapel_ampuhan: "Semua Mapel",
+                status: "Aktif"
+              };
+            }
+          }
+          // 2. Jika bukan Supabase Auth, coba login Guru via RPC verify_staff_login (SHA-256)
+          if (!matchedProfile) {
+            const pwHash = await sha256Hex(pwClean);
+            const { data: rpcProf, error: rpcErr } = await supabaseClient.rpc("verify_staff_login", {
+              p_identifier: idClean,
+              p_password_hash: pwHash
+            });
+            if (!rpcErr && Array.isArray(rpcProf) && rpcProf.length > 0) {
+              matchedProfile = rpcProf[0];
+            }
+          }
+
+          if (!matchedProfile) {
+            state._authAlertModal = { open: true, title: "Gagal Masuk", message: "Email/NIP atau Kata Sandi tidak sesuai." };
+            return;
+          }
+          if (matchedProfile.status === "Nonaktif") {
+            state._authAlertModal = { open: true, title: "Akun Nonaktif", message: "Akun Anda dinonaktifkan oleh Administrator." };
+            return;
+          }
+
+          state.session = { role: "staff", profile: matchedProfile };
+          state.settings.printIdentity = loadUserPrintIdentity(matchedProfile);
+          localStorage.setItem("sapa_staff_session_v1", JSON.stringify(matchedProfile));
+          await fetchAllData(false);
+          showToast(`Selamat datang, ${matchedProfile.nama_lengkap}!`, "success");
+        } catch (err) {
+          state._authAlertModal = { open: true, title: "Error Login", message: err.message || "Terjadi kendala koneksi." };
+        } finally {
+          state.loading = false;
+          renderApp();
+        }
+      }
+
+      async function handleStudentLogin(tokenInput) {
+        const tk = String(tokenInput || "").trim().toUpperCase();
+        if (!tk) return;
+
+        if (IS_PREVIEW) {
+          const stu = state.data.students.find((s) => s.token.toUpperCase() === tk) || state.data.students[0];
+          state.session = { role: "student", student: stu, deviceSid: "preview_dev" };
+          showToast(`Mode Preview: Masuk sebagai ${stu.nama_lengkap}`, "success");
+          renderApp(); return;
+        }
+
+        if (!supabaseClient) return;
+        state.loading = true;
+        renderApp();
+        try {
+          const { data: students, error } = await supabaseClient.from("students").select("*").or(`token.eq.${tk},access_code.eq.${tk}`);
+          if (error) throw error;
+          const matched = (students || [])[0];
+          if (!matched) {
+            state._authAlertModal = { open: true, title: "TOKEN Tidak Valid", message: "Kode TOKEN tidak ditemukan. Periksa kartu peserta Anda." };
+            return;
+          }
+          if (matched.is_blocked) {
+            state._authAlertModal = { open: true, title: "Akun Terblokir", message: "Akses ujian Anda dikunci pengawas. Hubungi guru ruangan." };
+            return;
+          }
+          const deviceSid = "dev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+          const devLabel = /Mobile|Android|iPhone/i.test(navigator.userAgent) ? "Perangkat Seluler" : "Komputer / Laptop";
+          await supabaseClient.from("students").update({ active_session_id: deviceSid, active_device_info: devLabel, last_active_at: new Date().toISOString() }).eq("id", matched.id);
+          matched.active_session_id = deviceSid;
+          matched.active_device_info = devLabel;
+          state.session = { role: "student", student: matched, deviceSid };
+          localStorage.setItem("sapa_student_session_v1", JSON.stringify({ student: matched, deviceSid }));
+          startStudentHeartbeat();
+          await fetchAllData(false);
+          showToast(`Halo, ${matched.nama_lengkap}!`, "success");
+        } catch (err) {
+          state._authAlertModal = { open: true, title: "Gagal Masuk", message: err.message || "Gangguan jaringan." };
+        } finally {
+          state.loading = false;
+          renderApp();
+        }
+      }
+
+      function quickPreviewLogin(type) {
+        if (!IS_PREVIEW) return;
+        if (type === "admin") {
+          const adm = state.data.profiles[0];
+          state.session = { role: "staff", profile: adm };
+          state.settings.printIdentity = loadUserPrintIdentity(adm);
+        } else if (type === "guru") {
+          const guru = state.data.profiles[1];
+          state.session = { role: "staff", profile: guru };
+          state.settings.printIdentity = loadUserPrintIdentity(guru);
+        } else {
+          state.session = { role: "student", student: state.data.students[0], deviceSid: "preview_dev" };
+        }
+        state.activeMenu = "dashboard";
+        renderApp();
+      }
+
+      function startStudentHeartbeat() {
+        if (heartbeatIntervalId) clearInterval(heartbeatIntervalId);
+        if (IS_PREVIEW) return;
+        heartbeatIntervalId = setInterval(async () => {
+          if (!state.session || state.session.role !== "student" || !supabaseClient) return;
+          const stu = state.session.student;
+          try {
+            const { data } = await supabaseClient.from("students").select("active_device_info,is_blocked").eq("id", stu.id).maybeSingle();
+            if (data && (String(data.active_device_info || "").startsWith(FORCE_LOGOUT_PREFIX) || data.is_blocked)) {
+              stopExamTimersAndListeners();
+              state._activeExam = null;
+              await logoutSession(true);
+              state._authAlertModal = {
+                open: true,
+                title: data.is_blocked ? "Akses Ujian Diblokir" : "Sesi Direset Pengawas",
+                message: data.is_blocked ? "Akun Anda diblokir oleh pengawas." : "Sesi perangkat Anda telah direset pengawas."
+              };
+              renderApp(); return;
+            }
+            await supabaseClient.from("students").update({ last_active_at: new Date().toISOString() }).eq("id", stu.id);
+          } catch (_) {}
+        }, 25000);
+      }
+
+      async function logoutSession(silent = false) {
+        if (heartbeatIntervalId) { clearInterval(heartbeatIntervalId); heartbeatIntervalId = null; }
+        stopExamTimersAndListeners();
+        if (state.session?.role === "student" && document.fullscreenElement) {
+          state._isAuthorizedExamExit = true;
+          try { await document.exitFullscreen(); } catch (_) {}
+        }
+        if (!IS_PREVIEW && supabaseClient) {
+          if (state.session?.role === "staff" && isAdminUser(state.session.profile)) {
+            try { await supabaseClient.auth.signOut(); } catch (_) {}
+          }
+          if (state.session?.role === "student" && state.session.student) {
+            try { await supabaseClient.from("students").update({ active_session_id: null, active_device_info: null }).eq("id", state.session.student.id); } catch (_) {}
+          }
+        }
+        localStorage.removeItem("sapa_staff_session_v1");
+        localStorage.removeItem("sapa_student_session_v1");
+        state.session = null;
+        state._activeExam = null;
+        state._postExamThanksModal = { open: false, title: "", mapel: "" };
+        if (!silent) showToast("Anda telah keluar dari aplikasi.", "info");
+        renderApp();
+      }
+
+      // =======================================================================
+      // 8. ENGINE UJIAN FOKUS MURID (TANPA MENAMPILKAN SKOR)
+      // =======================================================================
+      async function enterFullscreenIfSupported() {
+        try {
+          if (document.fullscreenEnabled && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen();
+          }
+        } catch (_) {}
+      }
+
+      function shuffleArrayCopy(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      async function startOrResumeStudentExam(assessmentId) {
+        const student = state.session?.student;
+        const asm = state.data.assessments.find((a) => String(a.id) === String(assessmentId));
+        if (!student || !asm) return;
+
+        const questions = state.data.questions
+          .filter((q) => String(q.assessment_id) === String(asm.id))
+          .sort((a, b) => Number(a.urutan || 0) - Number(b.urutan || 0));
+
+        if (!questions.length) { showToast("Paket asesmen belum memiliki soal.", "warning"); return; }
+
+        let ses = state.data.exam_sessions.find((s) => String(s.assessment_id) === String(asm.id) && String(s.student_id) === String(student.id));
+        if (!ses) {
+          const newSes = { id: "ses_" + Date.now(), assessment_id: asm.id, student_id: student.id, status: "berlangsung", jawaban_json: {}, pelanggaran_fokus: 0, skor: 0, started_at: new Date().toISOString() };
+          if (!IS_PREVIEW && supabaseClient) {
+            const { data, error } = await supabaseClient.from("exam_sessions").insert([{
+              assessment_id: asm.id, student_id: student.id, status: "berlangsung", jawaban_json: {}, pelanggaran_fokus: 0, skor: 0, started_at: newSes.started_at
+            }]).select().single();
+            if (error) { showToast("Gagal memulai ujian: " + error.message, "error"); return; }
+            ses = data;
+          } else {
+            ses = newSes;
+          }
+          state.data.exam_sessions.push(ses);
+        }
+
+        const startMs = new Date(ses.started_at || Date.now()).getTime();
+        const endMs = startMs + Math.max(1, Number(asm.durasi_menit || 60)) * 60000;
+        const jodohShuffledMap = {};
+        questions.forEach((q) => {
+          if (q.tipe === "JODOH" && Array.isArray(q.opsi_json)) {
+            jodohShuffledMap[q.id] = shuffleArrayCopy(q.opsi_json.map((p) => p.right));
+          }
+        });
+
+        state._isAuthorizedExamExit = false;
+        state._activeExam = {
+          assessment: asm,
+          session: ses,
+          questions,
+          currentIndex: 0,
+          answers: typeof ses.jawaban_json === "object" && ses.jawaban_json ? { ...ses.jawaban_json } : {},
+          doubtful: {},
+          jodohShuffledMap,
+          violations: Number(ses.pelanggaran_fokus || 0),
+          examEndMs: endMs,
+          remainingSeconds: Math.max(0, Math.floor((endMs - Date.now()) / 1000))
+        };
+
+        document.body.classList.add("sapa-focus-exam-active");
+        await enterFullscreenIfSupported();
+        startExamTimersAndListeners();
+        renderApp();
+      }
+
+      function startExamTimersAndListeners() {
+        stopExamTimersAndListeners();
+        examTimerIntervalId = setInterval(() => {
+          if (!state._activeExam) return;
+          const rem = Math.max(0, Math.floor((state._activeExam.examEndMs - Date.now()) / 1000));
+          state._activeExam.remainingSeconds = rem;
+          const el = document.getElementById("exam-timer-display");
+          if (el) el.textContent = formatDurationClock(rem);
+          if (rem <= 0) finishAndSubmitActiveExam(true);
+        }, 500);
+
+        const triggerViolation = async (reason) => {
+          const ex = state._activeExam;
+          if (!ex || state._isAuthorizedExamExit || state._violationModal.open || state._submitConfirmOpen) return;
+          ex.violations++;
+          if (!IS_PREVIEW && supabaseClient && ex.session?.id) {
+            await supabaseClient.from("exam_sessions").update({ pelanggaran_fokus: ex.violations }).eq("id", ex.session.id);
+          }
+          if (ex.violations >= MAX_EXAM_VIOLATIONS) {
+            if (!IS_PREVIEW && supabaseClient) {
+              await supabaseClient.from("students").update({ is_blocked: true }).eq("id", state.session.student.id);
+              await supabaseClient.from("exam_sessions").update({ status: "terkunci_pelanggaran" }).eq("id", ex.session.id);
+            } else {
+              state.session.student.is_blocked = true;
+              ex.session.status = "terkunci_pelanggaran";
+            }
+            stopExamTimersAndListeners();
+            state._activeExam = null;
+            state._authAlertModal = { open: true, title: "Ujian Dikunci Otomatis", message: `Batas maksimal ${MAX_EXAM_VIOLATIONS} kali pelanggaran tercapai. Hubungi pengawas.` };
+            renderApp(); return;
+          }
+          state._violationModal = { open: true, reason, timestamp: new Date().toLocaleTimeString("id-ID"), count: ex.violations, max: MAX_EXAM_VIOLATIONS };
+          renderApp();
+        };
+
+        examKeydownHandler = (e) => {
+          if (!state._activeExam) return;
+          if (e.key === "Escape" || e.key === "F11") { e.preventDefault(); triggerViolation(`Menekan tombol ${e.key}`); }
+        };
+        examFullscreenHandler = () => {
+          if (document.fullscreenEnabled && state._activeExam && !state._isAuthorizedExamExit && !document.fullscreenElement) {
+            triggerViolation("Keluar dari Mode Layar Penuh");
+          }
+        };
+        examVisibilityHandler = () => { if (document.hidden) triggerViolation("Berpindah Tab / Aplikasi"); };
+        examBlurHandler = () => { triggerViolation("Keluar dari Jendela Ujian"); };
+
+        document.addEventListener("keydown", examKeydownHandler, true);
+        document.addEventListener("fullscreenchange", examFullscreenHandler);
+        document.addEventListener("visibilitychange", examVisibilityHandler);
+        window.addEventListener("blur", examBlurHandler);
+      }
+
+      function stopExamTimersAndListeners() {
+        document.body.classList.remove("sapa-focus-exam-active");
+        if (examTimerIntervalId) { clearInterval(examTimerIntervalId); examTimerIntervalId = null; }
+        if (examKeydownHandler) { document.removeEventListener("keydown", examKeydownHandler, true); examKeydownHandler = null; }
+        if (examFullscreenHandler) { document.removeEventListener("fullscreenchange", examFullscreenHandler); examFullscreenHandler = null; }
+        if (examVisibilityHandler) { document.removeEventListener("visibilitychange", examVisibilityHandler); examVisibilityHandler = null; }
+        if (examBlurHandler) { window.removeEventListener("blur", examBlurHandler); examBlurHandler = null; }
+      }
+
+      async function saveExamProgress() {
+        const ex = state._activeExam;
+        if (!ex) return;
+        ex.session.jawaban_json = ex.answers;
+        if (!IS_PREVIEW && supabaseClient && ex.session?.id) {
+          try { await supabaseClient.from("exam_sessions").update({ jawaban_json: ex.answers }).eq("id", ex.session.id); } catch (_) {}
+        }
+      }
+
+      async function finishAndSubmitActiveExam() {
+        const ex = state._activeExam;
+        if (!ex) return;
+        if (!IS_PREVIEW && supabaseClient && ex.session?.id) {
+          // Server-side RPC Grading: kunci jawaban tidak pernah disentuh client
+          await supabaseClient.rpc("grade_exam_session", {
+            p_session_id: ex.session.id,
+            p_answers: ex.answers,
+            p_status: "selesai"
+          });
+        } else {
+          const res = computeTotalExamScore(ex.questions, ex.answers);
+          ex.session.status = "selesai";
+          ex.session.jawaban_json = ex.answers;
+          ex.session.detail_skor_json = res.detail;
+          ex.session.skor = res.finalScore;
+        }
+        const title = ex.assessment.judul;
+        const mapel = ex.assessment.mata_pelajaran;
+        stopExamTimersAndListeners();
+        state._isAuthorizedExamExit = true;
+        if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch (_) {} }
+        state._submitConfirmOpen = false;
+        state._activeExam = null;
+        state._postExamThanksModal = { open: true, title, mapel };
+        await fetchAllData(false);
+        renderApp();
+      }
+
+      // =======================================================================
+      // 9. EXPORT LANGSUNG: PDF (jsPDF), WORD (.docx), EXCEL (.xlsx), PRINT
+      // =======================================================================
+      function buildOfficialKopHtml() {
+        const s = state.settings.school;
+        return `
+          <div style="text-align:center; border-bottom: 3px double #0f172a; padding-bottom: 8px; margin-bottom: 14px;">
+            <div style="font-size:12pt; font-weight:700; text-transform:uppercase;">${escapeHtml(s.gov_line1)}</div>
+            <div style="font-size:12pt; font-weight:700; text-transform:uppercase;">${escapeHtml(s.gov_line2)}</div>
+            <div style="font-size:15pt; font-weight:800; text-transform:uppercase; margin-top:2px;">${escapeHtml(s.school_name)}</div>
+            <div style="font-size:9.5pt; color:#334155;">${escapeHtml(s.school_address)}</div>
+          </div>
+        `;
+      }
+
+      function buildSignatureHtml() {
+        const pi = state.settings.printIdentity || getDefaultPrintIdentityForProfile(state.session?.profile);
+        return `
+          <div style="display:flex; justify-content:space-between; margin-top:28px; font-size:10.5pt; page-break-inside:avoid;">
+            <div style="width:44%;">
+              <div>${escapeHtml(pi.mengetahuiLabel)}</div>
+              <div style="font-weight:700;">${escapeHtml(pi.jabatanKepsek)}</div>
+              <div style="height:56px;"></div>
+              <div style="font-weight:700; text-decoration:underline;">${escapeHtml(pi.namaKepsek || "........................................")}</div>
+              <div>NIP. ${escapeHtml(pi.nipKepsek || "-")}</div>
+            </div>
+            <div style="width:44%;">
+              <div>${escapeHtml(pi.tempatCetak)}, ${formatIndonesianFullDate(pi.tanggalCetakIso)}</div>
+              <div style="font-weight:700;">${escapeHtml(pi.jabatanGuru)}</div>
+              <div style="height:56px;"></div>
+              <div style="font-weight:700; text-decoration:underline;">${escapeHtml(pi.namaGuru || "........................................")}</div>
+              <div>NIP. ${escapeHtml(pi.nipGuru || "-")}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      function exportPdfTableDocument(title, subtitle, headers, rows, fileName) {
+        if (!window.jspdf?.jsPDF) { showToast("Library jsPDF belum termuat.", "error"); return; }
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: headers.length > 6 ? "landscape" : "portrait", unit: "mm", format: "a4" });
+        const s = state.settings.school;
+        const pageW = doc.internal.pageSize.getWidth();
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.text(s.gov_line1, pageW / 2, 12, { align: "center" });
+        doc.text(s.gov_line2, pageW / 2, 17, { align: "center" });
+        doc.setFontSize(13);
+        doc.text(s.school_name, pageW / 2, 23, { align: "center" });
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.text(s.school_address, pageW / 2, 28, { align: "center" });
+        doc.setLineWidth(0.6);
+        doc.line(14, 31, pageW - 14, 31);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.text(title, pageW / 2, 38, { align: "center" });
+        if (subtitle) {
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(9.5);
+          doc.text(subtitle, pageW / 2, 43, { align: "center" });
+        }
+        doc.autoTable({
+          head: [headers],
+          body: rows,
+          startY: subtitle ? 47 : 42,
+          styles: { fontSize: 8.5, cellPadding: 2.5 },
+          headStyles: { fillColor: [11, 25, 44], textColor: 255 }
+        });
+        doc.save(fileName);
+        showToast(`PDF berhasil diunduh: ${fileName}`, "success");
+      }
+
+      async function exportDocxTableDocument(title, subtitle, headers, rows, fileName) {
+        if (!window.docx) { showToast("Library docx belum termuat.", "error"); return; }
+        const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType } = window.docx;
+        const s = state.settings.school;
+        const makeCell = (txt, bold = false) => new TableCell({
+          children: [new Paragraph({ children: [new TextRun({ text: String(txt ?? ""), bold, size: 20 })] })]
+        });
+        const tableRows = [
+          new TableRow({ children: headers.map((h) => makeCell(h, true)) }),
+          ...rows.map((r) => new TableRow({ children: r.map((c) => makeCell(c, false)) }))
+        ];
+        const doc = new Document({
+          sections: [{
+            children: [
+              new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: s.gov_line1, bold: true, size: 22 })] }),
+              new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: s.school_name, bold: true, size: 26 })] }),
+              new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: s.school_address, size: 18 })] }),
+              new Paragraph({ text: "" }),
+              new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: title, bold: true, size: 24 })] }),
+              ...(subtitle ? [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: subtitle, size: 20 })] })] : []),
+              new Paragraph({ text: "" }),
+              new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: tableRows })
+            ]
+          }]
+        });
+        const blob = await Packer.toBlob(doc);
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+        a.click();
+        showToast(`Dokumen Word berhasil diunduh: ${fileName}`, "success");
+      }
+
+      function exportStudentCardsPdf(students) {
+        if (!window.jspdf?.jsPDF) return;
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+        const s = state.settings.school;
+        let x = 12, y = 12;
+        students.forEach((stu, idx) => {
+          if (idx > 0 && idx % 8 === 0) { doc.addPage(); x = 12; y = 12; }
+          const col = idx % 2;
+          const row = Math.floor((idx % 8) / 2);
+          const cx = 12 + col * 95;
+          const cy = 12 + row * 66;
+          doc.setDrawColor(148, 163, 184);
+          doc.roundedRect(cx, cy, 89, 58, 2, 2);
+          doc.setFillColor(11, 25, 44);
+          doc.rect(cx, cy, 89, 12, "F");
+          doc.setTextColor(255, 255, 255);
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(8.5);
+          doc.text("KARTU PESERTA UJIAN SAPA", cx + 44.5, cy + 5, { align: "center" });
+          doc.setFontSize(7);
+          doc.text(s.school_name, cx + 44.5, cy + 9.5, { align: "center" });
+          doc.setTextColor(15, 23, 42);
+          doc.setFontSize(8);
+          doc.text(`Nama : ${stu.nama_lengkap}`, cx + 4, cy + 20);
+          doc.text(`Kelas : ${stu.kelas} (${stu.jenis_kelamin})`, cx + 4, cy + 27);
+          doc.setFontSize(10);
+          doc.text(`TOKEN : ${stu.token}`, cx + 4, cy + 38);
+          if (stu.foto_url && stu.foto_url.startsWith("data:image")) {
+            try { doc.addImage(stu.foto_url, "WEBP", cx + 64, cy + 16, 20, 26); } catch (_) {}
+          }
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(6.5);
+          doc.text("Jaga kerahasiaan token Anda.", cx + 4, cy + 52);
+        });
+        doc.save(`Kartu_Ujian_SAPA.pdf`);
+        showToast("Kartu Ujian PDF berhasil diunduh.", "success");
+      }
+
+      // =======================================================================
+      // 10. HALAMAN LOGIN & SHELL UTAMA (SIDEBAR DESKTOP + BOTTOM NAV MOBILE)
+      // =======================================================================
+      function renderLoginPage() {
+        const s = state.settings.school;
+        return `
+          <div class="min-h-screen flex items-center justify-center p-4 sm:p-6">
+            <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden glass-card shadow-soft animate-page">
+              <!-- Panel Kiri -->
+              <div class="lg:col-span-5 bg-gradient-to-br from-[#0B192C] via-[#122847] to-[#1e3a8a] text-white p-7 sm:p-9 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center font-extrabold text-xl">S<span class="text-amber-300">P</span></div>
+                    <div>
+                      <div class="text-xl font-extrabold tracking-tight">SAPA</div>
+                      <div class="text-xs text-blue-200 font-medium">${escapeHtml(s.school_name)}</div>
+                    </div>
+                  </div>
+                  <h1 class="text-2xl font-extrabold leading-snug mb-3">Sistem Administrasi &amp; Penilaian Akademik</h1>
+                  <p class="text-xs sm:text-sm text-blue-100/85 leading-relaxed">Platform terpadu absensi murid, bank soal interaktif 5 tipe otomatis, ujian fokus anti-curang, serta cetak PDF &amp; Word instan.</p>
+                </div>
+                <div class="mt-8 pt-5 border-t border-white/15 text-[11px] text-blue-200/80">
+                  ${escapeHtml(s.gov_line1)}<br/>${escapeHtml(s.school_address)}
+                </div>
+              </div>
+
+              <!-- Panel Kanan -->
+              <div class="lg:col-span-7 bg-white p-6 sm:p-9 flex flex-col justify-center">
+                ${IS_PREVIEW ? `
+                  <div class="mb-4 px-3.5 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
+                    <div class="text-xs font-semibold text-amber-900">Mode Preview Aktif (Data Lokal)</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      <button type="button" data-quick-login="admin" class="btn-press px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold">Admin</button>
+                      <button type="button" data-quick-login="guru" class="btn-press px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-bold">Guru</button>
+                      <button type="button" data-quick-login="student" class="btn-press px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Murid</button>
+                    </div>
+                  </div>
+                ` : ""}
+
+                <div class="flex p-1 rounded-2xl bg-slate-100 mb-6">
+                  <button type="button" data-login-tab="staff" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${state.loginTab === "staff" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"}">Admin / Guru</button>
+                  <button type="button" data-login-tab="student" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${state.loginTab === "student" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"}">Portal Murid (TOKEN)</button>
+                </div>
+
+                ${state.loginTab === "staff" ? `
+                  <form id="form-staff-login" class="space-y-4">
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1.5">Email atau NIP</label>
+                      <input type="text" id="input-staff-id" required placeholder="contoh: admin@sdn40bna.sch.id" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1.5">Kata Sandi</label>
+                      <div class="relative">
+                        <input type="${state.showStaffPassword ? "text" : "password"}" id="input-staff-pw" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm pr-11" />
+                        <button type="button" id="btn-toggle-pw" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"><i data-lucide="${state.showStaffPassword ? "eye-off" : "eye"}" class="w-4 h-4"></i></button>
+                      </div>
+                    </div>
+                    <button type="submit" ${state.loading ? "disabled" : ""} class="btn-press w-full py-3.5 rounded-xl bg-gradient-to-r from-[#0B192C] to-blue-700 text-white font-bold text-sm shadow-md hover:opacity-95">
+                      ${state.loading ? "Memverifikasi..." : "Masuk ke Dashboard"}
+                    </button>
+                  </form>
+                ` : `
+                  <form id="form-student-login" class="space-y-4">
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1.5">Kode TOKEN Peserta Ujian</label>
+                      <input type="text" id="input-student-token" required placeholder="Contoh: SP7K2M9" class="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-base font-extrabold tracking-widest uppercase text-center" />
+                    </div>
+                    <button type="submit" ${state.loading ? "disabled" : ""} class="btn-press w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold text-sm shadow-md hover:opacity-95">
+                      ${state.loading ? "Memeriksa Token..." : "Masuk Portal Ujian"}
+                    </button>
+                  </form>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderStaffShell() {
+        const prof = state.session.profile;
+        const admin = isAdminUser(prof);
+        const collapsed = Boolean(state.sidebarCollapsed);
+        const sch = state.settings.school;
+
+        const navItems = [
+          { id: "dashboard", label: "Dashboard Utama", icon: "layout-dashboard" },
+          ...(admin ? [{ id: "classes", label: "Data Kelas", icon: "school" }] : []),
+          ...(admin ? [{ id: "subjects", label: "Data Mata Pelajaran", icon: "book-open" }] : []),
+          { id: "students", label: "Data Murid & Kartu", icon: "users" },
+          ...(admin ? [{ id: "teachers", label: "Data Akun Guru", icon: "user-check" }] : []),
+          { id: "attendance", label: "Absensi Murid", icon: "calendar-check" },
+          { id: "assessments", label: "Bank Soal & Ujian", icon: "file-text" },
+          { id: "monitoring", label: "Monitoring Asesmen", icon: "monitor-check" },
+          { id: "rekap", label: "Rekap Nilai & KKTP", icon: "award" },
+          ...(admin ? [{ id: "school_settings", label: "Setting Identitas Sekolah", icon: "building-2" }] : []),
+          { id: "print_identity", label: "Setting Identitas Cetak", icon: "printer" }
+        ];
+
+        const activeObj = navItems.find((n) => n.id === state.activeMenu) || navItems[0];
+        let mainHtml = "";
+        switch (activeObj.id) {
+          case "classes": mainHtml = renderClassesPage(); break;
+          case "subjects": mainHtml = renderSubjectsPage(); break;
+          case "students": mainHtml = renderStudentsPage(); break;
+          case "teachers": mainHtml = renderTeachersPage(); break;
+          case "attendance": mainHtml = renderAttendancePage(); break;
+          case "assessments": mainHtml = renderAssessmentsPage(); break;
+          case "monitoring": mainHtml = renderMonitoringPage(); break;
+          case "rekap": mainHtml = renderRekapPage(); break;
+          case "school_settings": mainHtml = renderSchoolSettingsPage(); break;
+          case "print_identity": mainHtml = renderPrintIdentitySettingsPage(); break;
+          default: mainHtml = renderDashboardPage();
+        }
+
+        const quickMobileNav = [
+          { id: "dashboard", label: "Beranda", icon: "layout-dashboard" },
+          { id: "attendance", label: "Absensi", icon: "calendar-check" },
+          { id: "assessments", label: "Soal", icon: "file-text" },
+          { id: "rekap", label: "Rekap", icon: "award" }
+        ];
+
+        return `
+          <div class="min-h-screen flex pb-20 lg:pb-0">
+            <!-- DESKTOP FIXED SIDEBAR -->
+            <aside class="hidden lg:flex fixed lg:sticky top-0 left-0 z-40 h-screen bg-[#0B192C] text-white flex-col justify-between transition-all duration-300 ${collapsed ? "w-[78px]" : "w-64"}">
+              <div class="px-3.5 pt-4 pb-3 border-b border-blue-900/40 flex items-center ${collapsed ? "justify-center" : "justify-between"}">
+                <div class="flex items-center gap-2.5 min-w-0 ${collapsed ? "hidden" : ""}">
+                  <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-sm">SP</div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-extrabold">SAPA</div>
+                    <div class="text-[10px] text-blue-300 truncate">${escapeHtml(sch.school_name)}</div>
+                  </div>
+                </div>
+                <button type="button" id="btn-toggle-sidebar" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center">
+                  <i data-lucide="${collapsed ? "panel-left-open" : "panel-left-close"}" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <nav class="flex-1 overflow-y-auto px-2.5 py-3 space-y-1">
+                ${navItems.map((it) => {
+                  const act = activeObj.id === it.id;
+                  return `<button type="button" data-nav-menu="${it.id}" title="${escapeHtml(it.label)}" class="btn-press w-full min-h-[40px] ${collapsed ? "justify-center px-0" : "px-3"} py-2 rounded-xl text-xs font-semibold flex items-center gap-3 transition ${act ? "bg-blue-600 text-white shadow-md" : "text-slate-300 hover:bg-white/10 hover:text-white"}">
+                    <i data-lucide="${it.icon}" class="w-4 h-4 shrink-0"></i>
+                    <span class="truncate ${collapsed ? "hidden" : ""}">${escapeHtml(it.label)}</span>
+                  </button>`;
+                }).join("")}
+              </nav>
+              <div class="p-3 border-t border-blue-900/40 space-y-2">
+                <div class="${collapsed ? "hidden" : ""} px-2 py-1.5 rounded-xl bg-white/5 text-xs">
+                  <div class="font-bold truncate">${escapeHtml(prof.nama_lengkap)}</div>
+                  <div class="text-[10px] text-blue-300 truncate">${admin ? "Administrator" : escapeHtml(prof.jenis_guru)}</div>
+                </div>
+                <button type="button" id="btn-logout-staff" class="btn-press w-full py-2 rounded-xl bg-rose-500/20 hover:bg-rose-600 text-rose-200 hover:text-white text-xs font-bold flex items-center justify-center gap-2">
+                  <i data-lucide="log-out" class="w-4 h-4"></i>
+                  <span class="${collapsed ? "hidden" : ""}">Keluar</span>
+                </button>
+              </div>
+            </aside>
+
+            <!-- KONTEN UTAMA -->
+            <div class="flex-1 min-w-0 flex flex-col">
+              <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <i data-lucide="${activeObj.icon}" class="w-5 h-5 text-blue-600 shrink-0"></i>
+                  <h2 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">${escapeHtml(activeObj.label)}</h2>
+                  ${IS_PREVIEW ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">PREVIEW</span>` : ""}
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="btn-sync-data" class="btn-press px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 ${state.syncing ? "animate-spin" : ""}"></i>
+                    <span class="hidden sm:inline">Sinkronkan</span>
+                  </button>
+                  <button type="button" id="btn-logout-mobile" class="lg:hidden btn-press p-2 rounded-xl bg-rose-50 text-rose-600"><i data-lucide="log-out" class="w-4 h-4"></i></button>
+                </div>
+              </header>
+              <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto animate-page">
+                ${mainHtml}
+              </main>
+            </div>
+
+            <!-- MOBILE FLOATING BOTTOM NAVIGATION BAR -->
+            <nav class="lg:hidden fixed bottom-3 inset-x-3 z-40 glass-card rounded-2xl px-2 py-1.5 flex items-center justify-around shadow-soft">
+              ${quickMobileNav.map((it) => {
+                const act = activeObj.id === it.id;
+                return `<button type="button" data-nav-menu="${it.id}" class="btn-press flex flex-col items-center justify-center py-1 px-2 rounded-xl ${act ? "text-blue-600 font-extrabold" : "text-slate-500 font-medium"}">
+                  <i data-lucide="${it.icon}" class="w-5 h-5"></i>
+                  <span class="text-[10px] mt-0.5">${it.label}</span>
+                </button>`;
+              }).join("")}
+              <button type="button" id="btn-mobile-more" class="btn-press flex flex-col items-center justify-center py-1 px-2 rounded-xl ${state.mobileMoreSheetOpen ? "text-blue-600 font-extrabold" : "text-slate-500 font-medium"}">
+                <i data-lucide="grid" class="w-5 h-5"></i>
+                <span class="text-[10px] mt-0.5">Lainnya</span>
+              </button>
+            </nav>
+
+            ${state.mobileMoreSheetOpen ? `
+              <div id="mobile-sheet-backdrop" class="lg:hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-end">
+                <div class="w-full bg-white rounded-t-3xl p-5 pb-8 animate-sheet max-h-[80vh] overflow-y-auto">
+                  <div class="flex items-center justify-between mb-4">
+                    <div class="text-sm font-extrabold text-slate-900">Semua Menu SAPA</div>
+                    <button type="button" id="btn-close-mobile-sheet" class="p-1.5 rounded-lg bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2.5">
+                    ${navItems.map((it) => `
+                      <button type="button" data-nav-menu="${it.id}" class="btn-press p-3 rounded-2xl border ${activeObj.id === it.id ? "bg-blue-50 border-blue-300 text-blue-700" : "bg-slate-50 border-slate-200 text-slate-700"} flex flex-col items-center text-center gap-1.5">
+                        <i data-lucide="${it.icon}" class="w-5 h-5"></i>
+                        <span class="text-[11px] font-bold leading-tight">${escapeHtml(it.label)}</span>
+                      </button>
+                    `).join("")}
+                  </div>
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      // =======================================================================
+      // 11. HALAMAN-HALAMAN PANEL STAFF (11 MENU LENGKAP)
+      // =======================================================================
+      function renderDashboardPage() {
+        const prof = state.session.profile;
+        const allowedCls = getAllowedClasses();
+        const allowedSub = getAllowedSubjects();
+        const students = getAllowedStudents();
+        const assessments = getAllowedAssessmentsForStaff();
+        const today = getTodayIso();
+        const presentToday = state.data.attendance.filter((a) => String(a.tanggal).slice(0, 10) === today && a.status === "H" && allowedCls.includes(a.kelas)).length;
+
+        const cards = [
+          { label: "Kelas Diampu", val: allowedCls.length, icon: "school", cls: "text-blue-600 bg-blue-50" },
+          { label: "Mapel Diampu", val: allowedSub.length, icon: "book-open", cls: "text-indigo-600 bg-indigo-50" },
+          { label: "Total Murid", val: students.length, icon: "users", cls: "text-emerald-600 bg-emerald-50" },
+          { label: "Hadir Hari Ini", val: presentToday, icon: "calendar-check", cls: "text-teal-600 bg-teal-50" },
+          { label: "Paket Asesmen", val: assessments.length, icon: "file-text", cls: "text-amber-600 bg-amber-50" }
+        ];
+
+        return `
+          <div class="space-y-6">
+            <div class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div class="text-xs font-bold text-blue-600 uppercase tracking-wider">Selamat Datang</div>
+                <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">${escapeHtml(prof.nama_lengkap)}</h3>
+                <p class="text-xs text-slate-500 mt-1">Penugasan Kelas: <b>${escapeHtml(prof.kelas_ampuhan || "Semua")}</b> • Mapel: <b>${escapeHtml(prof.mapel_ampuhan || "Semua")}</b></p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-nav-menu="assessments" class="btn-press px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Kelola Bank Soal</button>
+                <button type="button" data-nav-menu="attendance" class="btn-press px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Isi Absensi</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+              ${cards.map((c) => `
+                <div class="glass-card rounded-2xl p-4 flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl ${c.cls} flex items-center justify-center shrink-0"><i data-lucide="${c.icon}" class="w-5 h-5"></i></div>
+                  <div><div class="text-xl font-extrabold text-slate-900">${c.val}</div><div class="text-[11px] font-semibold text-slate-500">${c.label}</div></div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderClassesPage() {
+        return `
+          <div class="space-y-4">
+            <div class="flex justify-between items-center">
+              <p class="text-xs text-slate-500">Daftar rombongan belajar aktif.</p>
+              <button type="button" id="btn-add-class" class="btn-press px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i>Tambah Kelas</button>
+            </div>
+            <div class="sapa-table-wrap">
+              <table class="sapa-table">
+                <thead><tr><th>No</th><th>Nama Kelas</th><th>Jumlah Murid</th><th class="text-right">Aksi</th></tr></thead>
+                <tbody>
+                  ${state.data.classes.length ? state.data.classes.map((c, i) => `
+                    <tr>
+                      <td>${i + 1}</td>
+                      <td class="font-bold">${escapeHtml(c.nama_kelas)}</td>
+                      <td>${state.data.students.filter((s) => s.kelas === c.nama_kelas).length} murid</td>
+                      <td class="text-right space-x-1">
+                        <button type="button" data-edit-class="${c.id}" class="btn-press px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">Edit</button>
+                        <button type="button" data-del-class="${c.id}" class="btn-press px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Hapus</button>
+                      </td>
+                    </tr>
+                  `).join("") : `<tr><td colspan="4" class="text-center py-8 text-slate-400">Belum ada data kelas.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSubjectsPage() {
+        return `
+          <div class="space-y-4">
+            <div class="flex justify-between items-center">
+              <p class="text-xs text-slate-500">Master data mata pelajaran sekolah.</p>
+              <button type="button" id="btn-add-subject" class="btn-press px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i>Tambah Mapel</button>
+            </div>
+            <div class="sapa-table-wrap">
+              <table class="sapa-table">
+                <thead><tr><th>No</th><th>Nama Mata Pelajaran</th><th>Kode</th><th class="text-right">Aksi</th></tr></thead>
+                <tbody>
+                  ${state.data.subjects.length ? state.data.subjects.map((s, i) => `
+                    <tr>
+                      <td>${i + 1}</td>
+                      <td class="font-bold">${escapeHtml(s.nama_mapel)}</td>
+                      <td><span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-xs font-bold">${escapeHtml(s.kode_mapel || "-")}</span></td>
+                      <td class="text-right space-x-1">
+                        <button type="button" data-edit-subject="${s.id}" class="btn-press px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">Edit</button>
+                        <button type="button" data-del-subject="${s.id}" class="btn-press px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Hapus</button>
+                      </td>
+                    </tr>
+                  `).join("") : `<tr><td colspan="4" class="text-center py-8 text-slate-400">Belum ada data mata pelajaran.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderStudentsPage() {
+        const allowedCls = getAllowedClasses();
+        const filtered = getAllowedStudents().filter((s) => {
+          const okCls = state.filters.studentClass === "ALL" || s.kelas === state.filters.studentClass;
+          const q = state.filters.studentSearch.toLowerCase();
+          const okSearch = !q || s.nama_lengkap.toLowerCase().includes(q) || s.token.toLowerCase().includes(q);
+          return okCls && okSearch;
+        });
+
+        return `
+          <div class="space-y-4">
+            <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="filter-student-class" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                  <option value="ALL">Semua Kelas Diampu</option>
+                  ${allowedCls.map((c) => `<option value="${escapeHtml(c)}" ${state.filters.studentClass === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+                </select>
+                <input type="text" id="filter-student-search" value="${escapeHtml(state.filters.studentSearch)}" placeholder="Cari nama / token..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white" />
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-export-cards-pdf" class="btn-press px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Unduh Kartu PDF</button>
+                <button type="button" id="btn-print-cards" class="btn-press px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Cetak Kartu</button>
+                <button type="button" id="btn-bulk-student" class="btn-press px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Import Excel</button>
+                <button type="button" id="btn-add-student" class="btn-press px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">+ Tambah Murid</button>
+              </div>
+            </div>
+
+            <div class="sapa-table-wrap">
+              <table class="sapa-table">
+                <thead><tr><th>Foto</th><th>Nama Murid</th><th>L/P</th><th>Kelas</th><th>TOKEN</th><th class="text-right">Aksi</th></tr></thead>
+                <tbody>
+                  ${filtered.length ? filtered.map((s) => `
+                    <tr>
+                      <td>${s.foto_url ? `<img src="${escapeHtml(s.foto_url)}" class="w-9 h-10 rounded-lg object-cover border" />` : `<div class="w-9 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-400">FOTO</div>`}</td>
+                      <td class="font-bold">${escapeHtml(s.nama_lengkap)}</td>
+                      <td>${escapeHtml(s.jenis_kelamin)}</td>
+                      <td>${escapeHtml(s.kelas)}</td>
+                      <td><code class="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 font-extrabold text-xs">${escapeHtml(s.token)}</code></td>
+                      <td class="text-right space-x-1">
+                        <button type="button" data-edit-student="${s.id}" class="btn-press px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">Edit</button>
+                        <button type="button" data-del-student="${s.id}" class="btn-press px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Hapus</button>
+                      </td>
+                    </tr>
+                  `).join("") : `<tr><td colspan="6" class="text-center py-8 text-slate-400">Belum ada data murid.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderTeachersPage() {
+        return `
+          <div class="space-y-4">
+            <div class="flex justify-between items-center">
+              <p class="text-xs text-slate-500">Atur akun guru, wali kelas, kelas ampuhan, dan beberapa mata pelajaran yang diampu.</p>
+              <button type="button" id="btn-add-teacher" class="btn-press px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">+ Tambah Guru</button>
+            </div>
+            <div class="sapa-table-wrap">
+              <table class="sapa-table">
+                <thead><tr><th>Nama &amp; Email</th><th>Jenis Guru</th><th>Kelas Ampuhan</th><th>Mapel Ampuhan</th><th>Status</th><th class="text-right">Aksi</th></tr></thead>
+                <tbody>
+                  ${state.data.profiles.length ? state.data.profiles.map((p) => `
+                    <tr>
+                      <td><div class="font-bold">${escapeHtml(p.nama_lengkap)}</div><div class="text-[11px] text-slate-500">${escapeHtml(p.email)}</div></td>
+                      <td><span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-xs font-bold">${escapeHtml(p.jenis_guru)}</span></td>
+                      <td class="text-xs">${escapeHtml(p.kelas_ampuhan || "-")}</td>
+                      <td class="text-xs max-w-[200px] truncate">${escapeHtml(p.mapel_ampuhan || "-")}</td>
+                      <td><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${p.status === "Aktif" ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}">${escapeHtml(p.status)}</span></td>
+                      <td class="text-right space-x-1">
+                        <button type="button" data-edit-teacher="${p.id}" class="btn-press px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">Edit</button>
+                        ${!isAdminUser(p) ? `<button type="button" data-del-teacher="${p.id}" class="btn-press px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Hapus</button>` : ""}
+                      </td>
+                    </tr>
+                  `).join("") : `<tr><td colspan="6" class="text-center py-8 text-slate-400">Belum ada data guru.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAttendancePage() {
+        const allowedCls = getAllowedClasses();
+        if (!state.filters.attendanceClass && allowedCls.length) state.filters.attendanceClass = allowedCls[0];
+        if (!state.filters.attendanceDate) state.filters.attendanceDate = getTodayIso();
+        const kls = state.filters.attendanceClass;
+        const tgl = state.filters.attendanceDate;
+        const stus = state.data.students.filter((s) => s.kelas === kls);
+
+        return `
+          <div class="space-y-4">
+            <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="att-class-select" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                  ${allowedCls.map((c) => `<option value="${escapeHtml(c)}" ${kls === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+                </select>
+                <input type="date" id="att-date-input" value="${escapeHtml(tgl)}" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white" />
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-att-present-all" class="btn-press px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Hadir Semua</button>
+                <button type="button" id="btn-att-pdf" class="btn-press px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">PDF</button>
+                <button type="button" id="btn-att-docx" class="btn-press px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Word (.docx)</button>
+                <button type="button" id="btn-att-print" class="btn-press px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Print</button>
+              </div>
+            </div>
+
+            <div class="sapa-table-wrap">
+              <table class="sapa-table">
+                <thead><tr><th>No</th><th>Nama Murid</th><th>Status (${formatIndonesianFullDate(tgl)})</th><th class="text-right">Pilih Kehadiran</th></tr></thead>
+                <tbody>
+                  ${stus.length ? stus.map((s, idx) => {
+                    const rec = state.data.attendance.find((a) => String(a.student_id) === String(s.id) && String(a.tanggal).slice(0, 10) === tgl);
+                    const cur = rec ? rec.status : "";
+                    return `
+                      <tr>
+                        <td>${idx + 1}</td>
+                        <td class="font-bold">${escapeHtml(s.nama_lengkap)}</td>
+                        <td><span class="px-2.5 py-1 rounded-full text-xs font-bold ${cur === "H" ? "bg-emerald-50 text-emerald-700" : cur === "S" ? "bg-amber-50 text-amber-700" : cur === "I" ? "bg-blue-50 text-blue-700" : cur === "A" ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-500"}">${cur || "Belum Diabsen"}</span></td>
+                        <td class="text-right space-x-1">
+                          ${["H", "S", "I", "A"].map((st) => `
+                            <button type="button" data-mark-att="${s.id}|${st}" class="btn-press px-2.5 py-1.5 rounded-lg text-xs font-extrabold ${cur === st ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}">${st}</button>
+                          `).join("")}
+                        </td>
+                      </tr>
+                    `;
+                  }).join("") : `<tr><td colspan="4" class="text-center py-8 text-slate-400">Tidak ada murid pada kelas ini.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAssessmentsPage() {
+        if (state.filters.assessmentViewMode === "questions" && state.filters.selectedAssessmentId) {
+          return renderAssessmentQuestionsPage(state.filters.selectedAssessmentId);
+        }
+        const list = getAllowedAssessmentsForStaff().filter((a) => {
+          const q = state.filters.asmSearch.toLowerCase();
+          return !q || a.judul.toLowerCase().includes(q) || a.mata_pelajaran.toLowerCase().includes(q);
+        });
+
+        return `
+          <div class="space-y-4">
+            <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <input type="text" id="filter-asm-search" value="${escapeHtml(state.filters.asmSearch)}" placeholder="Cari judul / mapel..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white w-full sm:w-64" />
+              <button type="button" id="btn-add-assessment" class="btn-press px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">+ Buat Paket Asesmen</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${list.length ? list.map((a) => {
+                const qCount = state.data.questions.filter((q) => String(q.assessment_id) === String(a.id)).length;
+                return `
+                  <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+                    <div>
+                      <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold">${escapeHtml(a.mata_pelajaran)}</span>
+                        <button type="button" data-toggle-asm="${a.id}" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${a.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}">${a.is_active ? "Aktif" : "Nonaktif"}</button>
+                      </div>
+                      <h4 class="font-extrabold text-slate-900 text-sm">${escapeHtml(a.judul)}</h4>
+                      <p class="text-xs text-slate-500 mt-1">${escapeHtml(a.kelas_target)} • ${a.durasi_menit} menit • ${qCount} soal</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
+                      <button type="button" data-open-questions="${a.id}" class="btn-press flex-1 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Kelola Soal (${qCount})</button>
+                      <button type="button" data-edit-asm="${a.id}" class="btn-press px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">Edit</button>
+                      <button type="button" data-del-asm="${a.id}" class="btn-press px-3 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">Hapus</button>
+                    </div>
+                  </div>
+                `;
+              }).join("") : `<div class="col-span-full text-center py-12 text-slate-400 text-sm">Belum ada paket asesmen sesuai penugasan Anda.</div>`}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAssessmentQuestionsPage(asmId) {
+        const asm = state.data.assessments.find((a) => String(a.id) === String(asmId));
+        if (!asm) { state.filters.assessmentViewMode = "list"; return renderAssessmentsPage(); }
+        const qs = state.data.questions.filter((q) => String(q.assessment_id) === String(asmId)).sort((a, b) => Number(a.urutan) - Number(b.urutan));
+
+        return `
+          <div class="space-y-4">
+            <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <button type="button" id="btn-back-asm-list" class="btn-press px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">← Kembali</button>
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(asm.judul)}</h3>
+                  <p class="text-xs text-slate-500">${escapeHtml(asm.mata_pelajaran)} • ${qs.length} Butir Soal</p>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-dl-q-template" class="btn-press px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">Template Excel</button>
+                <button type="button" id="btn-import-q-excel" class="btn-press px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Import Soal</button>
+                <button type="button" id="btn-export-q-excel" class="btn-press px-3 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">Export Excel</button>
+                <button type="button" id="btn-export-q-pdf" class="btn-press px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">PDF</button>
+                <button type="button" id="btn-export-q-docx" class="btn-press px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Word (.docx)</button>
+                <button type="button" id="btn-add-question" class="btn-press px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">+ Tambah Soal</button>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              ${qs.length ? qs.map((q, idx) => `
+                <div class="glass-card rounded-2xl p-5 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold">No. ${idx + 1}</span>
+                      <span class="px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">${escapeHtml(q.tipe)}</span>
+                      <span class="text-xs text-slate-500 font-semibold">${q.poin} poin</span>
+                    </div>
+                    <div class="space-x-1">
+                      <button type="button" data-edit-q="${q.id}" class="btn-press px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">Edit</button>
+                      <button type="button" data-del-q="${q.id}" class="btn-press px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Hapus</button>
+                    </div>
+                  </div>
+                  ${q.stimulus_bacaan ? `<div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs">${sanitizeRichHtml(q.stimulus_bacaan)}</div>` : ""}
+                  <div class="text-sm text-slate-800">${sanitizeRichHtml(q.pertanyaan)}</div>
+                  <div class="text-xs text-emerald-700 font-bold">Kunci: ${escapeHtml(q.kunci_jawaban)}</div>
+                </div>
+              `).join("") : `<div class="text-center py-12 text-slate-400 text-sm glass-card rounded-2xl">Belum ada butir soal. Klik "+ Tambah Soal" atau Import Excel.</div>`}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderMonitoringPage() {
+        const asms = getAllowedAssessmentsForStaff();
+        const stus = getAllowedStudents();
+        const sessions = state.data.exam_sessions.filter((ses) => asms.some((a) => String(a.id) === String(ses.assessment_id)));
+        return `
+          <div class="space-y-4">
+            <div class="sapa-table-wrap">
+              <table class="sapa-table">
+                <thead><tr><th>Murid</th><th>Kelas</th><th>Asesmen</th><th>Status</th><th>Pelanggaran</th><th class="text-right">Kontrol Pengawas</th></tr></thead>
+                <tbody>
+                  ${stus.length ? stus.map((stu) => {
+                    const ses = sessions.find((s) => String(s.student_id) === String(stu.id));
+                    const asm = ses ? asms.find((a) => String(a.id) === String(ses.assessment_id)) : null;
+                    const viol = Number(ses?.pelanggaran_fokus || 0);
+                    return `
+                      <tr>
+                        <td class="font-bold">${escapeHtml(stu.nama_lengkap)}</td>
+                        <td>${escapeHtml(stu.kelas)}</td>
+                        <td class="text-xs">${escapeHtml(asm?.judul || "-")}</td>
+                        <td><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${stu.is_blocked ? "bg-rose-100 text-rose-700" : ses?.status === "selesai" ? "bg-emerald-50 text-emerald-700" : "bg-blue-50 text-blue-700"}">${stu.is_blocked ? "Terblokir" : (ses?.status || "Belum Mulai")}</span></td>
+                        <td class="font-bold ${viol >= 3 ? "text-rose-600" : "text-slate-700"}">${viol} / ${MAX_EXAM_VIOLATIONS}</td>
+                        <td class="text-right space-x-1">
+                          ${stu.is_blocked ? `<button type="button" data-unblock-stu="${stu.id}" class="btn-press px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">Buka Blokir</button>` : `<button type="button" data-block-stu="${stu.id}" class="btn-press px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Blokir</button>`}
+                          <button type="button" data-reset-dev="${stu.id}" class="btn-press px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 text-xs font-bold">Reset Sesi</button>
+                          ${ses ? `<button type="button" data-reset-exam="${stu.id}|${ses.id}" class="btn-press px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">Reset Ujian</button>` : ""}
+                        </td>
+                      </tr>
+                    `;
+                  }).join("") : `<tr><td colspan="6" class="text-center py-8 text-slate-400">Belum ada peserta sesuai penugasan Anda.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderRekapPage() {
+        const allowedCls = getAllowedClasses();
+        const asms = getAllowedAssessmentsForStaff();
+        if (!state.filters.rekapClass && allowedCls.length) state.filters.rekapClass = allowedCls[0];
+        if (!state.filters.rekapAssessmentId && asms.length) state.filters.rekapAssessmentId = asms[0].id;
+        const asm = asms.find((a) => String(a.id) === String(state.filters.rekapAssessmentId));
+        const stus = state.data.students.filter((s) => s.kelas === state.filters.rekapClass);
+        const kktp = Number(asm?.kktp || 75);
+
+        return `
+          <div class="space-y-4">
+            <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap gap-2">
+                <select id="rekap-class-select" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                  ${allowedCls.map((c) => `<option value="${escapeHtml(c)}" ${state.filters.rekapClass === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+                </select>
+                <select id="rekap-asm-select" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                  ${asms.map((a) => `<option value="${a.id}" ${String(state.filters.rekapAssessmentId) === String(a.id) ? "selected" : ""}>${escapeHtml(a.judul)} (${escapeHtml(a.mata_pelajaran)})</option>`).join("")}
+                </select>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-rekap-xlsx" class="btn-press px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Excel (.xlsx)</button>
+                <button type="button" id="btn-rekap-pdf" class="btn-press px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">PDF</button>
+                <button type="button" id="btn-rekap-docx" class="btn-press px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Word (.docx)</button>
+                <button type="button" id="btn-rekap-print" class="btn-press px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Print</button>
+              </div>
+            </div>
+            <div class="sapa-table-wrap">
+              <table class="sapa-table">
+                <thead><tr><th>No</th><th>Nama Murid</th><th>Nilai</th><th>KKTP (${kktp})</th><th>Keterangan</th></tr></thead>
+                <tbody>
+                  ${stus.length ? stus.map((s, idx) => {
+                    const ses = asm ? state.data.exam_sessions.find((x) => String(x.student_id) === String(s.id) && String(x.assessment_id) === String(asm.id)) : null;
+                    const skor = ses ? Number(ses.skor || 0) : 0;
+                    const tuntas = ses && skor >= kktp;
+                    return `
+                      <tr>
+                        <td>${idx + 1}</td>
+                        <td class="font-bold">${escapeHtml(s.nama_lengkap)}</td>
+                        <td class="font-extrabold">${ses ? skor : "-"}</td>
+                        <td>${kktp}</td>
+                        <td><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${!ses ? "bg-slate-100 text-slate-500" : tuntas ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}">${!ses ? "Belum Ujian" : tuntas ? "Tuntas" : "Perlu Bimbingan"}</span></td>
+                      </tr>
+                    `;
+                  }).join("") : `<tr><td colspan="5" class="text-center py-8 text-slate-400">Tidak ada data nilai.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSchoolSettingsPage() {
+        const s = state.settings.school;
+        return `
+          <form id="form-school-settings" class="glass-card rounded-3xl p-6 max-w-2xl space-y-4">
+            <h3 class="text-base font-extrabold text-slate-900">Identitas Sekolah &amp; Kop Resmi</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label class="block text-xs font-bold mb-1">Instansi Baris 1</label><input type="text" id="sch-gov1" value="${escapeHtml(s.gov_line1)}" class="w-full px-3 py-2.5 rounded-xl border text-xs" /></div>
+              <div><label class="block text-xs font-bold mb-1">Instansi Baris 2</label><input type="text" id="sch-gov2" value="${escapeHtml(s.gov_line2)}" class="w-full px-3 py-2.5 rounded-xl border text-xs" /></div>
+              <div class="sm:col-span-2"><label class="block text-xs font-bold mb-1">Nama Sekolah</label><input type="text" id="sch-name" value="${escapeHtml(s.school_name)}" class="w-full px-3 py-2.5 rounded-xl border text-xs font-bold" /></div>
+              <div class="sm:col-span-2"><label class="block text-xs font-bold mb-1">Alamat Sekolah</label><input type="text" id="sch-addr" value="${escapeHtml(s.school_address)}" class="w-full px-3 py-2.5 rounded-xl border text-xs" /></div>
+              <div><label class="block text-xs font-bold mb-1">Kota</label><input type="text" id="sch-city" value="${escapeHtml(s.school_city)}" class="w-full px-3 py-2.5 rounded-xl border text-xs" /></div>
+              <div><label class="block text-xs font-bold mb-1">Maks. Gambar (MB)</label><input type="number" id="sch-maxmb" value="${s.max_image_size_mb}" class="w-full px-3 py-2.5 rounded-xl border text-xs" /></div>
+              <div><label class="block text-xs font-bold mb-1">Nama Kepala Sekolah</label><input type="text" id="sch-kepsek" value="${escapeHtml(s.nama_kepsek)}" class="w-full px-3 py-2.5 rounded-xl border text-xs" /></div>
+              <div><label class="block text-xs font-bold mb-1">NIP Kepala Sekolah</label><input type="text" id="sch-nip" value="${escapeHtml(s.nip_kepsek)}" class="w-full px-3 py-2.5 rounded-xl border text-xs" /></div>
+            </div>
+            <button type="submit" class="btn-press px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Simpan Identitas Sekolah</button>
+          </form>
+        `;
+      }
+
+      function renderPrintIdentitySettingsPage() {
+        const pi = state.settings.printIdentity || getDefaultPrintIdentityForProfile(state.session.profile);
+        return `
+          <form id="form-print-identity" class="glass-card rounded-3xl p-6 max-w-2xl space-y-4">
+            <h3 class="text-base font-extrabold text-slate-900">Setting Identitas Cetak Akun</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label class="block text-xs font-bold mb-1">Tempat Cetak</label><input type="text" id="pi-tempat" value="${escapeHtml(pi.tempatCetak)}" class="w-full px-3 py-2.5 rounded-xl border text-xs" /></div>
+              <div><label class="block text-xs font-bold mb-1">Tanggal Cetak</label><input type="date" id="pi-tanggal" value="${escapeHtml(pi.tanggalCetakIso)}" class="w-full px-3 py-2.5 rounded-xl border text-xs" /></div>
+              <div><label class="block text-xs font-bold mb-1">Jabatan Penandatangan</label><input type="text" id="pi-jabatan" value="${escapeHtml(pi.jabatanGuru)}" class="w-full px-3 py-2.5 rounded-xl border text-xs" /></div>
+              <div><label class="block text-xs font-bold mb-1">Nama Guru</label><input type="text" id="pi-nama" value="${escapeHtml(pi.namaGuru)}" class="w-full px-3 py-2.5 rounded-xl border text-xs" /></div>
+              <div><label class="block text-xs font-bold mb-1">NIP Guru</label><input type="text" id="pi-nip" value="${escapeHtml(pi.nipGuru)}" class="w-full px-3 py-2.5 rounded-xl border text-xs" /></div>
+            </div>
+            <button type="submit" class="btn-press px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Simpan Identitas Cetak</button>
+          </form>
+        `;
+      }
+
+      // =======================================================================
+      // 12. PORTAL MURID & TAMPILAN UJIAN 5 TIPE SOAL (TANPA NILAI)
+      // =======================================================================
+      function renderStudentPortal() {
+        if (state._activeExam) return renderActiveExamView();
+        const stu = state.session.student;
+        const asms = state.data.assessments.filter((a) => {
+          if (!a.is_active) return false;
+          const t = String(a.kelas_target || "").trim();
+          return t.toLowerCase() === "semua kelas" || t.split(",").map((x) => x.trim()).includes(stu.kelas);
+        });
+
+        return `
+          <div class="min-h-screen p-4 sm:p-8 max-w-4xl mx-auto space-y-6 animate-page">
+            <div class="glass-card rounded-3xl p-5 flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                ${stu.foto_url ? `<img src="${escapeHtml(stu.foto_url)}" class="w-12 h-12 rounded-2xl object-cover border" />` : `<div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-extrabold">SP</div>`}
+                <div>
+                  <div class="text-sm font-extrabold text-slate-900">${escapeHtml(stu.nama_lengkap)}</div>
+                  <div class="text-xs text-slate-500">${escapeHtml(stu.kelas)} • TOKEN: <b>${escapeHtml(stu.token)}</b></div>
+                </div>
+              </div>
+              <button type="button" id="btn-logout-student" class="btn-press px-4 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">Keluar</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              ${asms.length ? asms.map((a) => {
+                const ses = state.data.exam_sessions.find((s) => String(s.assessment_id) === String(a.id) && String(s.student_id) === String(stu.id));
+                const done = ses?.status === "selesai";
+                return `
+                  <div class="glass-card rounded-3xl p-5 space-y-3">
+                    <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold">${escapeHtml(a.mata_pelajaran)}</span>
+                    <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(a.judul)}</h3>
+                    <p class="text-xs text-slate-500">Durasi: ${a.durasi_menit} menit</p>
+                    ${done ? `<div class="py-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-center text-xs font-bold">Ujian Telah Diselesaikan ✓</div>` : `<button type="button" data-prepare-exam="${a.id}" class="btn-press w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold">${ses ? "Lanjutkan Ujian" : "Mulai Ujian"}</button>`}
+                  </div>
+                `;
+              }).join("") : `<div class="col-span-full text-center py-12 text-slate-400 glass-card rounded-3xl">Belum ada ujian aktif untuk kelas Anda.</div>`}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderActiveExamView() {
+        const ex = state._activeExam;
+        const q = ex.questions[ex.currentIndex];
+        const curAns = String(ex.answers[q.id] || "");
+        const tipe = String(q.tipe || "PG").toUpperCase();
+
+        let answerWidget = "";
+        if (tipe === "PG") {
+          const opts = Array.isArray(q.opsi_json) ? q.opsi_json : [];
+          answerWidget = ["A", "B", "C", "D"].map((lbl, i) => {
+            const item = opts[i];
+            const txt = typeof item === "object" ? (item?.text || "") : String(item || "");
+            const img = typeof item === "object" ? (item?.image_url || "") : "";
+            if (!txt && !img) return "";
+            const sel = curAns.toUpperCase() === lbl;
+            return `<button type="button" data-ans-pg="${lbl}" class="btn-press w-full text-left p-3.5 rounded-2xl border flex items-center gap-3 ${sel ? "bg-blue-50 border-blue-500 ring-2 ring-blue-100" : "bg-white border-slate-200"}">
+              <span class="w-8 h-8 rounded-xl flex items-center justify-center font-extrabold text-xs ${sel ? "bg-blue-600 text-white" : "bg-slate-100"}">${lbl}</span>
+              <div class="text-sm">${escapeHtml(txt)}${img ? `<img src="${escapeHtml(img)}" class="mt-2 max-h-32 rounded-lg" />` : ""}</div>
+            </button>`;
+          }).join("");
+        } else if (tipe === "PGK") {
+          const opts = Array.isArray(q.opsi_json) ? q.opsi_json : [];
+          const selected = curAns ? curAns.split(",").map((x) => x.trim().toUpperCase()) : [];
+          answerWidget = `<p class="text-xs font-bold text-indigo-700 mb-2">Pilih lebih dari satu jawaban yang benar:</p>` + ["A", "B", "C", "D"].map((lbl, i) => {
+            const item = opts[i];
+            const txt = typeof item === "object" ? (item?.text || "") : String(item || "");
+            if (!txt) return "";
+            const sel = selected.includes(lbl);
+            return `<button type="button" data-ans-pgk="${lbl}" class="btn-press w-full text-left p-3.5 rounded-2xl border flex items-center gap-3 ${sel ? "bg-indigo-50 border-indigo-500" : "bg-white border-slate-200"}">
+              <span class="w-7 h-7 rounded-lg flex items-center justify-center font-extrabold text-xs ${sel ? "bg-indigo-600 text-white" : "bg-slate-100"}">${sel ? "✓" : lbl}</span>
+              <span class="text-sm">${escapeHtml(txt)}</span>
+            </button>`;
+          }).join("");
+        } else if (tipe === "BS") {
+          const stmts = Array.isArray(q.opsi_json) ? q.opsi_json : [];
+          const vals = curAns ? curAns.split("|") : [];
+          answerWidget = stmts.map((st, idx) => `
+            <div class="p-3.5 rounded-2xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span class="text-sm">${idx + 1}. ${escapeHtml(st)}</span>
+              <div class="flex gap-2 shrink-0">
+                <button type="button" data-ans-bs="${idx}|B" class="btn-press px-3.5 py-1.5 rounded-xl text-xs font-bold ${vals[idx] === "B" ? "bg-emerald-600 text-white" : "bg-slate-100"}">Benar</button>
+                <button type="button" data-ans-bs="${idx}|S" class="btn-press px-3.5 py-1.5 rounded-xl text-xs font-bold ${vals[idx] === "S" ? "bg-rose-600 text-white" : "bg-slate-100"}">Salah</button>
+              </div>
+            </div>
+          `).join("");
+        } else if (tipe === "ISIAN") {
+          answerWidget = `<input type="text" id="input-ans-isian" value="${escapeHtml(curAns)}" placeholder="Ketik jawaban singkat Anda..." class="w-full px-4 py-3.5 rounded-2xl border border-slate-300 focus:border-blue-500 outline-none text-sm font-semibold" />`;
+        } else if (tipe === "JODOH") {
+          const pairs = Array.isArray(q.opsi_json) ? q.opsi_json : [];
+          const rightPool = ex.jodohShuffledMap[q.id] || pairs.map((p) => p.right);
+          const vals = curAns ? curAns.split("|") : [];
+          answerWidget = `<p class="text-xs font-bold text-teal-700 mb-2">Pasangkan setiap pernyataan di kiri dengan pilihan yang tepat di kanan:</p>` + pairs.map((p, idx) => `
+            <div class="p-3.5 rounded-2xl border border-slate-200 bg-white grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+              <div class="text-sm font-semibold">${idx + 1}. ${escapeHtml(p.left)}</div>
+              <select data-ans-jodoh="${idx}" class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50">
+                <option value="">-- Pilih Pasangan --</option>
+                ${rightPool.map((r) => `<option value="${escapeHtml(r)}" ${vals[idx] === r ? "selected" : ""}>${escapeHtml(r)}</option>`).join("")}
+              </select>
+            </div>
+          `).join("");
+        }
+
+        return `
+          <div class="min-h-screen bg-slate-50 flex flex-col">
+            <header class="bg-[#0B192C] text-white px-4 py-3 flex items-center justify-between">
+              <div class="text-xs sm:text-sm font-bold truncate">${escapeHtml(ex.assessment.judul)}</div>
+              <div class="flex items-center gap-3">
+                <span class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-200 text-xs font-bold">Pelanggaran: ${ex.violations}/${MAX_EXAM_VIOLATIONS}</span>
+                <span id="exam-timer-display" class="px-3 py-1 rounded-lg bg-blue-600 font-extrabold text-sm tabular-nums">${formatDurationClock(ex.remainingSeconds)}</span>
+              </div>
+            </header>
+            <div class="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6 space-y-5 animate-page">
+              <div class="flex flex-wrap gap-1.5">
+                ${ex.questions.map((item, i) => `
+                  <button type="button" data-jump-q="${i}" class="w-8 h-8 rounded-xl text-xs font-bold ${i === ex.currentIndex ? "bg-blue-600 text-white" : ex.answers[item.id] ? "bg-emerald-100 text-emerald-800" : "bg-white border"}">${i + 1}</button>
+                `).join("")}
+              </div>
+              <div class="glass-card rounded-3xl p-5 sm:p-7 space-y-4">
+                <div class="text-xs font-extrabold text-blue-600">SOAL NOMOR ${ex.currentIndex + 1} (${tipe})</div>
+                ${q.stimulus_bacaan ? `<div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm">${sanitizeRichHtml(q.stimulus_bacaan)}</div>` : ""}
+                <div class="text-sm sm:text-base text-slate-900 leading-relaxed">${sanitizeRichHtml(q.pertanyaan)}</div>
+                ${q.gambar_url ? `<img src="${escapeHtml(q.gambar_url)}" class="max-h-64 rounded-2xl border" />` : ""}
+                <div class="space-y-2.5 pt-2">${answerWidget}</div>
+              </div>
+              <div class="flex justify-between gap-3">
+                <button type="button" id="btn-prev-q" ${ex.currentIndex === 0 ? "disabled" : ""} class="btn-press px-4 py-2.5 rounded-xl bg-white border text-xs font-bold disabled:opacity-40">← Sebelumnya</button>
+                ${ex.currentIndex < ex.questions.length - 1
+                  ? `<button type="button" id="btn-next-q" class="btn-press px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Berikutnya →</button>`
+                  : `<button type="button" id="btn-finish-exam" class="btn-press px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Selesai &amp; Kumpulkan</button>`}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // =======================================================================
+      // 13. MODAL CRUD & KONFIRMASI (RICH TEXT EDITOR + 5 TIPE SOAL)
+      // =======================================================================
+      function renderRichTextBox(id, label, htmlVal) {
+        return `
+          <div class="border border-slate-200 rounded-2xl overflow-hidden">
+            <div class="bg-slate-50 px-3 py-1.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-slate-600">${label}</span>
+              <div class="sapa-rte-toolbar flex flex-wrap gap-0.5" data-rte-target="${id}">
+                <button type="button" data-rte-cmd="bold"><b>B</b></button>
+                <button type="button" data-rte-cmd="italic"><i>I</i></button>
+                <button type="button" data-rte-cmd="underline"><u>U</u></button>
+                <button type="button" data-rte-cmd="subscript">X₂</button>
+                <button type="button" data-rte-cmd="superscript">X²</button>
+                <button type="button" data-rte-cmd="justifyLeft">Kiri</button>
+                <button type="button" data-rte-cmd="justifyCenter">Tengah</button>
+                <button type="button" data-rte-cmd="justifyFull">Rata</button>
+                <button type="button" data-rte-cmd="insertUnorderedList">• List</button>
+                <button type="button" data-rte-cmd="insertOrderedList">1. List</button>
+              </div>
+            </div>
+            <div id="${id}" contenteditable="true" class="sapa-rte-editor">${sanitizeRichHtml(htmlVal)}</div>
+          </div>
+        `;
+      }
+
+      function renderAllModals() {
+        let html = "";
+        const m = state.modals;
+
+        if (state._authAlertModal.open) {
+          html += `<div class="fixed inset-0 z-[1000005] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl p-6 max-w-sm w-full animate-modal space-y-4">
+              <h3 class="text-base font-extrabold text-rose-600">${escapeHtml(state._authAlertModal.title)}</h3>
+              <p class="text-xs text-slate-600">${escapeHtml(state._authAlertModal.message)}</p>
+              <button type="button" id="btn-close-auth-alert" class="btn-press w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Mengerti</button>
+            </div>
+          </div>`;
+        }
+
+        if (state._preExamPrayerModal.open) {
+          html += `<div class="fixed inset-0 z-[1000005] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl p-6 max-w-md w-full animate-modal text-center space-y-4">
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="book-open-check" class="w-6 h-6"></i></div>
+              <h3 class="text-base font-extrabold">Persiapan Sebelum Ujian</h3>
+              <p class="text-xs text-slate-600">Berdoalah sebelum mengerjakan <b>${escapeHtml(state._preExamPrayerModal.title)}</b>. Dilarang berpindah tab atau menekan Esc (maks. ${MAX_EXAM_VIOLATIONS} pelanggaran).</p>
+              <div class="flex gap-2">
+                <button type="button" id="btn-cancel-pre-exam" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-xs font-bold">Batal</button>
+                <button type="button" id="btn-confirm-start-exam" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Mulai Sekarang</button>
+              </div>
+            </div>
+          </div>`;
+        }
+
+        if (state._postExamThanksModal.open) {
+          html += `<div class="fixed inset-0 z-[1000005] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl p-6 max-w-sm w-full animate-modal text-center space-y-4">
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-7 h-7"></i></div>
+              <h3 class="text-base font-extrabold text-slate-900">Terima Kasih!</h3>
+              <p class="text-xs text-slate-600">Jawaban Anda untuk <b>${escapeHtml(state._postExamThanksModal.title)}</b> telah berhasil direkam ke sistem.</p>
+              <button type="button" id="btn-close-post-exam" class="btn-press w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Kembali ke Portal</button>
+            </div>
+          </div>`;
+        }
+
+        if (state._submitConfirmOpen) {
+          html += `<div class="fixed inset-0 z-[1000005] bg-slate-950/70 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl p-6 max-w-sm w-full animate-modal space-y-4">
+              <h3 class="text-base font-extrabold">Kumpulkan Ujian?</h3>
+              <p class="text-xs text-slate-600">Pastikan seluruh soal sudah Anda periksa sebelum mengakhiri ujian.</p>
+              <div class="flex gap-2">
+                <button type="button" id="btn-cancel-submit-exam" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-xs font-bold">Periksa Lagi</button>
+                <button type="button" id="btn-confirm-submit-exam" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Ya, Kumpulkan</button>
+              </div>
+            </div>
+          </div>`;
+        }
+
+        if (state._violationModal.open) {
+          html += `<div class="fixed inset-0 z-[1000006] bg-rose-950/80 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl p-6 max-w-sm w-full animate-modal text-center space-y-3">
+              <h3 class="text-base font-extrabold text-rose-600">Peringatan Fokus (${state._violationModal.count}/${state._violationModal.max})</h3>
+              <p class="text-xs text-slate-600">${escapeHtml(state._violationModal.reason)}. Jika mencapai ${MAX_EXAM_VIOLATIONS} kali, akun otomatis terkunci.</p>
+              <button type="button" id="btn-ack-violation" class="btn-press w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold">Lanjutkan Ujian</button>
+            </div>
+          </div>`;
+        }
+
+        if (m.classModal.open) {
+          html += `<div class="fixed inset-0 z-[1000005] bg-slate-950/60 flex items-center justify-center p-4">
+            <form id="form-class-modal" class="bg-white rounded-3xl p-6 max-w-sm w-full animate-modal space-y-4">
+              <h3 class="text-base font-extrabold">${m.classModal.editId ? "Edit Kelas" : "Tambah Kelas"}</h3>
+              <input type="text" id="inp-class-name" required value="${escapeHtml(m.classModal.namaKelas)}" placeholder="Contoh: Kelas 5A" class="w-full px-3.5 py-2.5 rounded-xl border text-xs" />
+              <div class="flex gap-2"><button type="button" data-close-modal="classModal" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-xs font-bold">Batal</button><button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Simpan</button></div>
+            </form>
+          </div>`;
+        }
+
+        if (m.subjectModal.open) {
+          html += `<div class="fixed inset-0 z-[1000005] bg-slate-950/60 flex items-center justify-center p-4">
+            <form id="form-subject-modal" class="bg-white rounded-3xl p-6 max-w-sm w-full animate-modal space-y-4">
+              <h3 class="text-base font-extrabold">${m.subjectModal.editId ? "Edit Mapel" : "Tambah Mapel"}</h3>
+              <input type="text" id="inp-sub-name" required value="${escapeHtml(m.subjectModal.namaMapel)}" placeholder="Nama Mata Pelajaran" class="w-full px-3.5 py-2.5 rounded-xl border text-xs" />
+              <input type="text" id="inp-sub-code" value="${escapeHtml(m.subjectModal.kodeMapel)}" placeholder="Kode (misal: MTK)" class="w-full px-3.5 py-2.5 rounded-xl border text-xs" />
+              <div class="flex gap-2"><button type="button" data-close-modal="subjectModal" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-xs font-bold">Batal</button><button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Simpan</button></div>
+            </form>
+          </div>`;
+        }
+
+        if (m.studentModal.open) {
+          const allowedCls = getAllowedClasses();
+          html += `<div class="fixed inset-0 z-[1000005] bg-slate-950/60 flex items-center justify-center p-4">
+            <form id="form-student-modal" class="bg-white rounded-3xl p-6 max-w-md w-full animate-modal space-y-3">
+              <h3 class="text-base font-extrabold">${m.studentModal.editId ? "Edit Murid" : "Tambah Murid"}</h3>
+              <input type="text" id="inp-stu-name" required value="${escapeHtml(m.studentModal.nama)}" placeholder="Nama Lengkap Murid" class="w-full px-3.5 py-2.5 rounded-xl border text-xs" />
+              <div class="grid grid-cols-2 gap-2">
+                <select id="inp-stu-jk" class="px-3 py-2.5 rounded-xl border text-xs"><option value="L" ${m.studentModal.jk === "L" ? "selected" : ""}>Laki-laki (L)</option><option value="P" ${m.studentModal.jk === "P" ? "selected" : ""}>Perempuan (P)</option></select>
+                <select id="inp-stu-kelas" class="px-3 py-2.5 rounded-xl border text-xs">${allowedCls.map((c) => `<option value="${escapeHtml(c)}" ${m.studentModal.kelas === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}</select>
+              </div>
+              <input type="text" id="inp-stu-token" value="${escapeHtml(m.studentModal.token)}" placeholder="TOKEN" class="w-full px-3.5 py-2.5 rounded-xl border text-xs font-bold uppercase" />
+              <div>
+                <label class="block text-xs font-bold mb-1">Upload Foto Murid (Opsional)</label>
+                <input type="file" id="inp-stu-photo" accept="image/*" class="text-xs w-full" />
+                ${m.studentModal.fotoUrl ? `<img src="${escapeHtml(m.studentModal.fotoUrl)}" class="mt-2 w-16 h-20 object-cover rounded-xl border" />` : ""}
+              </div>
+              <div class="flex gap-2 pt-2"><button type="button" data-close-modal="studentModal" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-xs font-bold">Batal</button><button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Simpan</button></div>
+            </form>
+          </div>`;
+        }
+
+        if (m.bulkStudentModal.open) {
+          html += `<div class="fixed inset-0 z-[1000005] bg-slate-950/60 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl p-6 max-w-md w-full animate-modal space-y-4">
+              <h3 class="text-base font-extrabold">Import Murid dari Excel (.xlsx/.csv)</h3>
+              <select id="inp-bulk-stu-kelas" class="w-full px-3 py-2.5 rounded-xl border text-xs">${getAllowedClasses().map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("")}</select>
+              <input type="file" id="inp-bulk-stu-file" accept=".xlsx,.xls,.csv" class="text-xs w-full" />
+              <p class="text-[11px] text-slate-500">Format kolom Excel: Kolom A = Nama Lengkap, Kolom B = L/P.</p>
+              <button type="button" data-close-modal="bulkStudentModal" class="w-full py-2.5 rounded-xl bg-slate-100 text-xs font-bold">Tutup</button>
+            </div>
+          </div>`;
+        }
+
+        if (m.teacherModal.open) {
+          const tm = m.teacherModal;
+          html += `<div class="fixed inset-0 z-[1000005] bg-slate-950/60 flex items-center justify-center p-4 overflow-y-auto">
+            <form id="form-teacher-modal" class="bg-white rounded-3xl p-6 max-w-lg w-full animate-modal space-y-3 my-8">
+              <h3 class="text-base font-extrabold">${tm.editId ? "Edit Akun Guru" : "Tambah Akun Guru"}</h3>
+              <input type="text" id="inp-tch-name" required value="${escapeHtml(tm.nama)}" placeholder="Nama Lengkap & Gelar" class="w-full px-3 py-2 rounded-xl border text-xs" />
+              <div class="grid grid-cols-2 gap-2">
+                <input type="email" id="inp-tch-email" required value="${escapeHtml(tm.email)}" placeholder="Email" class="px-3 py-2 rounded-xl border text-xs" />
+                <input type="text" id="inp-tch-nip" value="${escapeHtml(tm.nip)}" placeholder="NIP" class="px-3 py-2 rounded-xl border text-xs" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input type="password" id="inp-tch-pw" ${tm.editId ? "" : "required"} placeholder="${tm.editId ? "Kosongkan jika tidak ubah sandi" : "Kata Sandi"}" class="px-3 py-2 rounded-xl border text-xs" />
+                <select id="inp-tch-jenis" class="px-3 py-2 rounded-xl border text-xs">${JENIS_GURU_OPTIONS.map((j) => `<option value="${j}" ${tm.jenisGuru === j ? "selected" : ""}>${j}</option>`).join("")}</select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">Kelas Ampuhan</label>
+                <div class="flex flex-wrap gap-1.5">${state.data.classes.map((c) => `
+                  <label class="px-2.5 py-1 rounded-lg border text-xs flex items-center gap-1 cursor-pointer"><input type="checkbox" name="tch_kelas" value="${escapeHtml(c.nama_kelas)}" ${tm.kelasAmpuhan.includes(c.nama_kelas) ? "checked" : ""} />${escapeHtml(c.nama_kelas)}</label>
+                `).join("")}</div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">Mata Pelajaran Ampuhan (Bisa Pilih Lebih dari Satu)</label>
+                <div class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">${state.data.subjects.map((s) => `
+                  <label class="px-2.5 py-1 rounded-lg border text-xs flex items-center gap-1 cursor-pointer"><input type="checkbox" name="tch_mapel" value="${escapeHtml(s.nama_mapel)}" ${tm.mapelAmpuhan.includes(s.nama_mapel) ? "checked" : ""} />${escapeHtml(s.nama_mapel)}</label>
+                `).join("")}</div>
+              </div>
+              <div class="flex gap-2 pt-2"><button type="button" data-close-modal="teacherModal" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-xs font-bold">Batal</button><button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Simpan</button></div>
+            </form>
+          </div>`;
+        }
+
+        if (m.assessmentModal.open) {
+          const am = m.assessmentModal;
+          html += `<div class="fixed inset-0 z-[1000005] bg-slate-950/60 flex items-center justify-center p-4">
+            <form id="form-asm-modal" class="bg-white rounded-3xl p-6 max-w-md w-full animate-modal space-y-3">
+              <h3 class="text-base font-extrabold">${am.editId ? "Edit Paket Asesmen" : "Buat Paket Asesmen"}</h3>
+              <input type="text" id="inp-asm-judul" required value="${escapeHtml(am.judul)}" placeholder="Judul Asesmen" class="w-full px-3 py-2 rounded-xl border text-xs" />
+              <select id="inp-asm-mapel" class="w-full px-3 py-2 rounded-xl border text-xs">${getAllowedSubjects().map((s) => `<option value="${escapeHtml(s)}" ${am.mapel === s ? "selected" : ""}>${escapeHtml(s)}</option>`).join("")}</select>
+              <div>
+                <label class="block text-xs font-bold mb-1">Target Kelas</label>
+                <div class="flex flex-wrap gap-1.5">${getAllowedClasses().map((c) => `
+                  <label class="px-2.5 py-1 rounded-lg border text-xs flex items-center gap-1"><input type="checkbox" name="asm_kelas" value="${escapeHtml(c)}" ${am.selectedClasses.includes(c) ? "checked" : ""} />${escapeHtml(c)}</label>
+                `).join("")}</div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="text-[11px] font-bold">Durasi (Menit)</label><input type="number" id="inp-asm-durasi" value="${am.durasi}" class="w-full px-3 py-2 rounded-xl border text-xs" /></div>
+                <div><label class="text-[11px] font-bold">KKTP</label><input type="number" id="inp-asm-kktp" value="${am.kktp}" class="w-full px-3 py-2 rounded-xl border text-xs" /></div>
+              </div>
+              <div class="flex gap-2 pt-2"><button type="button" data-close-modal="assessmentModal" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-xs font-bold">Batal</button><button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Simpan</button></div>
+            </form>
+          </div>`;
+        }
+
+        if (m.questionModal.open) {
+          const qm = m.questionModal;
+          let typeFields = "";
+          if (qm.tipe === "PG" || qm.tipe === "PGK") {
+            typeFields = `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${["A", "B", "C", "D"].map((k) => `<input type="text" id="inp-q-opsi-${k}" value="${escapeHtml(qm["opsi" + k])}" placeholder="Pilihan ${k}" class="px-3 py-2 rounded-xl border text-xs" />`).join("")}
+              </div>
+              ${qm.tipe === "PG"
+                ? `<select id="inp-q-kunci-pg" class="w-full px-3 py-2 rounded-xl border text-xs font-bold">${["A", "B", "C", "D"].map((k) => `<option value="${k}" ${qm.kunci === k ? "selected" : ""}>Kunci: ${k}</option>`).join("")}</select>`
+                : `<div class="space-y-2 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                    <div class="text-xs font-bold text-indigo-800">Kunci PGK (Pilih lebih dari 1) &amp; Aturan Nilai:</div>
+                    <div class="flex gap-3">${["A", "B", "C", "D"].map((k) => `<label class="text-xs font-bold flex items-center gap-1"><input type="checkbox" name="q_pgk_key" value="${k}" ${qm.pgkKeys.includes(k) ? "checked" : ""} />${k}</label>`).join("")}</div>
+                    <select id="inp-q-pgk-mode" class="w-full px-3 py-2 rounded-xl border text-xs font-bold bg-white">
+                      <option value="proportional" ${qm.pgkMode === "proportional" ? "selected" : ""}>Proporsional (Benar 1 dari 3 = 1/3 Poin)</option>
+                      <option value="proportional_penalty" ${qm.pgkMode === "proportional_penalty" ? "selected" : ""}>Proporsional dengan Penalti Opsi Salah</option>
+                      <option value="all_or_nothing" ${qm.pgkMode === "all_or_nothing" ? "selected" : ""}>Semua Harus Benar (All-or-Nothing)</option>
+                    </select>
+                  </div>`}`;
+          } else if (qm.tipe === "BS") {
+            typeFields = `
+              <div class="space-y-2">
+                <div class="flex justify-between items-center"><span class="text-xs font-bold">Daftar Pernyataan Benar/Salah</span><button type="button" id="btn-add-bs-row" class="px-2.5 py-1 rounded-lg bg-purple-600 text-white text-[11px] font-bold">+ Pernyataan</button></div>
+                ${qm.bsItems.map((it, idx) => `
+                  <div class="flex gap-2">
+                    <input type="text" data-bs-text="${idx}" value="${escapeHtml(it.text)}" placeholder="Pernyataan ${idx + 1}" class="flex-1 px-3 py-2 rounded-xl border text-xs" />
+                    <select data-bs-key="${idx}" class="px-2.5 py-2 rounded-xl border text-xs font-bold"><option value="B" ${it.key === "B" ? "selected" : ""}>B</option><option value="S" ${it.key === "S" ? "selected" : ""}>S</option></select>
+                  </div>
+                `).join("")}
+              </div>`;
+          } else if (qm.tipe === "ISIAN") {
+            typeFields = `<input type="text" id="inp-q-isian-key" value="${escapeHtml(qm.isianKey)}" placeholder="Kunci Isian (pisahkan variasi dengan ; misal: Jakarta;DKI Jakarta)" class="w-full px-3 py-2.5 rounded-xl border text-xs font-bold" />`;
+          } else if (qm.tipe === "JODOH") {
+            typeFields = `
+              <div class="space-y-2">
+                <div class="flex justify-between items-center"><span class="text-xs font-bold">Pasangan Variabel (Kiri ↔ Kanan)</span><button type="button" id="btn-add-jodoh-row" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-[11px] font-bold">+ Pasangan</button></div>
+                ${qm.jodohPairs.map((p, idx) => `
+                  <div class="grid grid-cols-2 gap-2">
+                    <input type="text" data-jodoh-left="${idx}" value="${escapeHtml(p.left)}" placeholder="Premis Kiri ${idx + 1}" class="px-3 py-2 rounded-xl border text-xs" />
+                    <input type="text" data-jodoh-right="${idx}" value="${escapeHtml(p.right)}" placeholder="Pasangan Kanan ${idx + 1}" class="px-3 py-2 rounded-xl border text-xs" />
+                  </div>
+                `).join("")}
+              </div>`;
+          }
+
+          html += `<div class="fixed inset-0 z-[1000005] bg-slate-950/60 flex items-center justify-center p-4 overflow-y-auto">
+            <form id="form-question-modal" class="bg-white rounded-3xl p-6 max-w-2xl w-full animate-modal space-y-3 my-8">
+              <div class="flex justify-between items-center">
+                <h3 class="text-base font-extrabold">${qm.editId ? "Edit Butir Soal" : "Tambah Butir Soal"}</h3>
+                <div class="flex gap-2">
+                  <select id="inp-q-tipe" class="px-3 py-1.5 rounded-xl border text-xs font-bold">
+                    <option value="PG" ${qm.tipe === "PG" ? "selected" : ""}>Pilihan Ganda (PG)</option>
+                    <option value="PGK" ${qm.tipe === "PGK" ? "selected" : ""}>PG Kompleks (PGK)</option>
+                    <option value="BS" ${qm.tipe === "BS" ? "selected" : ""}>Benar / Salah (BS)</option>
+                    <option value="ISIAN" ${qm.tipe === "ISIAN" ? "selected" : ""}>Isian Singkat</option>
+                    <option value="JODOH" ${qm.tipe === "JODOH" ? "selected" : ""}>Menjodohkan</option>
+                  </select>
+                  <input type="number" id="inp-q-poin" value="${qm.poin}" min="1" class="w-20 px-2.5 py-1.5 rounded-xl border text-xs font-bold" title="Bobot Poin" />
+                </div>
+              </div>
+              ${renderRichTextBox("rte-stimulus", "Stimulus Bacaan Berkelompok (Opsional — ala Word)", qm.stimulusBacaan)}
+              ${renderRichTextBox("rte-pertanyaan", "Pertanyaan / Soal (Lembar Kerja ala Word)", qm.pertanyaan)}
+              <div>
+                <label class="block text-xs font-bold mb-1">Gambar Soal (Opsional)</label>
+                <input type="file" id="inp-q-image" accept="image/*" class="text-xs" />
+                ${qm.gambarUrl ? `<img src="${escapeHtml(qm.gambarUrl)}" class="mt-2 max-h-28 rounded-xl border" />` : ""}
+              </div>
+              ${typeFields}
+              <div class="flex gap-2 pt-2"><button type="button" data-close-modal="questionModal" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-xs font-bold">Batal</button><button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Simpan Soal</button></div>
+            </form>
+          </div>`;
+        }
+
+        if (m.importQuestionModal.open) {
+          html += `<div class="fixed inset-0 z-[1000005] bg-slate-950/60 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl p-6 max-w-md w-full animate-modal space-y-4">
+              <h3 class="text-base font-extrabold">Import Soal dari Template Excel</h3>
+              <input type="file" id="inp-import-q-file" accept=".xlsx,.xls" class="text-xs w-full" />
+              <p class="text-[11px] text-slate-500">Gunakan tombol "Template Excel" terlebih dahulu agar struktur kolom sesuai untuk 5 tipe soal.</p>
+              <button type="button" data-close-modal="importQuestionModal" class="w-full py-2.5 rounded-xl bg-slate-100 text-xs font-bold">Tutup</button>
+            </div>
+          </div>`;
+        }
+
+        return html;
+      }
+
+      // =======================================================================
+      // 14. RENDERER & EVENT BINDING
+      // =======================================================================
+      function renderApp() {
+        const root = document.getElementById("sapa-root");
+        if (!root) return;
+        let bodyHtml = "";
+        if (!state.session) bodyHtml = renderLoginPage();
+        else if (state.session.role === "student") bodyHtml = renderStudentPortal();
+        else bodyHtml = renderStaffShell();
+
+        root.innerHTML = bodyHtml + renderAllModals();
+        if (window.lucide) window.lucide.createIcons();
+        bindEvents();
+      }
+
+      function bindEvents() {
+        // Login Events
+        document.querySelectorAll("[data-login-tab]").forEach((btn) => btn.onclick = () => { state.loginTab = btn.dataset.loginTab; renderApp(); });
+        document.querySelectorAll("[data-quick-login]").forEach((btn) => btn.onclick = () => quickPreviewLogin(btn.dataset.quickLogin));
+        const togglePw = document.getElementById("btn-toggle-pw");
+        if (togglePw) togglePw.onclick = () => { state.showStaffPassword = !state.showStaffPassword; renderApp(); };
+        const staffForm = document.getElementById("form-staff-login");
+        if (staffForm) staffForm.onsubmit = (e) => { e.preventDefault(); handleStaffLogin(document.getElementById("input-staff-id").value, document.getElementById("input-staff-pw").value); };
+        const stuForm = document.getElementById("form-student-login");
+        if (stuForm) stuForm.onsubmit = (e) => { e.preventDefault(); handleStudentLogin(document.getElementById("input-student-token").value); };
+
+        // Shell Navigation
+        document.querySelectorAll("[data-nav-menu]").forEach((btn) => btn.onclick = () => {
+          state.activeMenu = btn.dataset.navMenu;
+          state.mobileMoreSheetOpen = false;
+          renderApp();
+        });
+        const btnToggleSb = document.getElementById("btn-toggle-sidebar");
+        if (btnToggleSb) btnToggleSb.onclick = () => { state.sidebarCollapsed = !state.sidebarCollapsed; localStorage.setItem("sapa_sidebar_collapsed_v1", state.sidebarCollapsed); renderApp(); };
+        const btnMore = document.getElementById("btn-mobile-more");
+        if (btnMore) btnMore.onclick = () => { state.mobileMoreSheetOpen = true; renderApp(); };
+        const btnCloseSheet = document.getElementById("btn-close-mobile-sheet");
+        if (btnCloseSheet) btnCloseSheet.onclick = () => { state.mobileMoreSheetOpen = false; renderApp(); };
+        const btnSync = document.getElementById("btn-sync-data");
+        if (btnSync) btnSync.onclick = () => fetchAllData(true);
+        const btnOut1 = document.getElementById("btn-logout-staff");
+        const btnOut2 = document.getElementById("btn-logout-mobile");
+        const btnOutStu = document.getElementById("btn-logout-student");
+        if (btnOut1) btnOut1.onclick = () => logoutSession();
+        if (btnOut2) btnOut2.onclick = () => logoutSession();
+        if (btnOutStu) btnOutStu.onclick = () => logoutSession();
+
+        // Modals close
+        document.querySelectorAll("[data-close-modal]").forEach((b) => b.onclick = () => { state.modals[b.dataset.closeModal].open = false; renderApp(); });
+        const closeAuth = document.getElementById("btn-close-auth-alert");
+        if (closeAuth) closeAuth.onclick = () => { state._authAlertModal.open = false; renderApp(); };
+
+        // Rich Text Toolbar
+        document.querySelectorAll("[data-rte-cmd]").forEach((btn) => btn.onclick = () => {
+          const targetId = btn.closest("[data-rte-target]").dataset.rteTarget;
+          document.getElementById(targetId)?.focus();
+          document.execCommand(btn.dataset.rteCmd, false, null);
+        });
+
+        // Classes CRUD
+        const btnAddCls = document.getElementById("btn-add-class");
+        if (btnAddCls) btnAddCls.onclick = () => { state.modals.classModal = { open: true, editId: null, namaKelas: "" }; renderApp(); };
+        document.querySelectorAll("[data-edit-class]").forEach((b) => b.onclick = () => {
+          const c = state.data.classes.find((x) => String(x.id) === b.dataset.editClass);
+          if (c) { state.modals.classModal = { open: true, editId: c.id, namaKelas: c.nama_kelas }; renderApp(); }
+        });
+        document.querySelectorAll("[data-del-class]").forEach((b) => b.onclick = async () => {
+          const id = b.dataset.delClass;
+          if (!IS_PREVIEW && supabaseClient) await supabaseClient.from("classes").delete().eq("id", id);
+          state.data.classes = state.data.classes.filter((x) => String(x.id) !== id);
+          showToast("Kelas dihapus.", "success"); renderApp();
+        });
+        const formCls = document.getElementById("form-class-modal");
+        if (formCls) formCls.onsubmit = async (e) => {
+          e.preventDefault();
+          const nama = document.getElementById("inp-class-name").value.trim();
+          const eid = state.modals.classModal.editId;
+          if (!IS_PREVIEW && supabaseClient) {
+            if (eid) await supabaseClient.from("classes").update({ nama_kelas: nama }).eq("id", eid);
+            else await supabaseClient.from("classes").insert([{ nama_kelas: nama }]);
+            await fetchAllData(false);
+          } else {
+            if (eid) state.data.classes.find((x) => x.id === eid).nama_kelas = nama;
+            else state.data.classes.push({ id: "cls_" + Date.now(), nama_kelas: nama });
+          }
+          state.modals.classModal.open = false; showToast("Kelas disimpan.", "success"); renderApp();
+        };
+
+        // Subjects CRUD
+        const btnAddSub = document.getElementById("btn-add-subject");
+        if (btnAddSub) btnAddSub.onclick = () => { state.modals.subjectModal = { open: true, editId: null, namaMapel: "", kodeMapel: "" }; renderApp(); };
+        document.querySelectorAll("[data-edit-subject]").forEach((b) => b.onclick = () => {
+          const s = state.data.subjects.find((x) => String(x.id) === b.dataset.editSubject);
+          if (s) { state.modals.subjectModal = { open: true, editId: s.id, namaMapel: s.nama_mapel, kodeMapel: s.kode_mapel }; renderApp(); }
+        });
+        document.querySelectorAll("[data-del-subject]").forEach((b) => b.onclick = async () => {
+          const id = b.dataset.delSubject;
+          if (!IS_PREVIEW && supabaseClient) await supabaseClient.from("subjects").delete().eq("id", id);
+          state.data.subjects = state.data.subjects.filter((x) => String(x.id) !== id);
+          showToast("Mapel dihapus.", "success"); renderApp();
+        });
+        const formSub = document.getElementById("form-subject-modal");
+        if (formSub) formSub.onsubmit = async (e) => {
+          e.preventDefault();
+          const nama_mapel = document.getElementById("inp-sub-name").value.trim().toUpperCase();
+          const kode_mapel = document.getElementById("inp-sub-code").value.trim().toUpperCase();
+          const eid = state.modals.subjectModal.editId;
+          if (!IS_PREVIEW && supabaseClient) {
+            if (eid) await supabaseClient.from("subjects").update({ nama_mapel, kode_mapel }).eq("id", eid);
+            else await supabaseClient.from("subjects").insert([{ nama_mapel, kode_mapel }]);
+            await fetchAllData(false);
+          } else {
+            if (eid) Object.assign(state.data.subjects.find((x) => x.id === eid), { nama_mapel, kode_mapel });
+            else state.data.subjects.push({ id: "sub_" + Date.now(), nama_mapel, kode_mapel });
+          }
+          state.modals.subjectModal.open = false; showToast("Mapel disimpan.", "success"); renderApp();
+        };
+
+        // Students CRUD + Photo Upload + Bulk Excel + Cards PDF/Print
+        const fStuCls = document.getElementById("filter-student-class");
+        if (fStuCls) fStuCls.onchange = () => { state.filters.studentClass = fStuCls.value; renderApp(); };
+        const fStuSrc = document.getElementById("filter-student-search");
+        if (fStuSrc) fStuSrc.oninput = () => { state.filters.studentSearch = fStuSrc.value; renderApp(); };
+        const btnAddStu = document.getElementById("btn-add-student");
+        if (btnAddStu) btnAddStu.onclick = () => { state.modals.studentModal = { open: true, editId: null, nama: "", jk: "L", kelas: getAllowedClasses()[0] || "", token: generateRandomToken(), fotoUrl: "" }; renderApp(); };
+        document.querySelectorAll("[data-edit-student]").forEach((b) => b.onclick = () => {
+          const s = state.data.students.find((x) => String(x.id) === b.dataset.editStudent);
+          if (s) { state.modals.studentModal = { open: true, editId: s.id, nama: s.nama_lengkap, jk: s.jenis_kelamin, kelas: s.kelas, token: s.token, fotoUrl: s.foto_url || "" }; renderApp(); }
+        });
+        document.querySelectorAll("[data-del-student]").forEach((b) => b.onclick = async () => {
+          const id = b.dataset.delStudent;
+          if (!IS_PREVIEW && supabaseClient) await supabaseClient.from("students").delete().eq("id", id);
+          state.data.students = state.data.students.filter((x) => String(x.id) !== id);
+          showToast("Murid dihapus.", "success"); renderApp();
+        });
+        const inpStuPhoto = document.getElementById("inp-stu-photo");
+        if (inpStuPhoto) inpStuPhoto.onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          try {
+            state.modals.studentModal.fotoUrl = await uploadFileToBucketOrDataUrl(file, "students", 300, 400);
+            showToast("Foto murid siap disimpan.", "success"); renderApp();
+          } catch (err) { showToast(err.message, "error"); }
+        };
+        const formStu = document.getElementById("form-student-modal");
+        if (formStu) formStu.onsubmit = async (e) => {
+          e.preventDefault();
+          const payload = {
+            nama_lengkap: document.getElementById("inp-stu-name").value.trim(),
+            jenis_kelamin: document.getElementById("inp-stu-jk").value,
+            kelas: document.getElementById("inp-stu-kelas").value,
+            token: document.getElementById("inp-stu-token").value.trim().toUpperCase() || generateRandomToken(),
+            foto_url: state.modals.studentModal.fotoUrl || ""
+          };
+          payload.access_code = payload.token;
+          const eid = state.modals.studentModal.editId;
+          if (!IS_PREVIEW && supabaseClient) {
+            if (eid) await supabaseClient.from("students").update(payload).eq("id", eid);
+            else await supabaseClient.from("students").insert([payload]);
+            await fetchAllData(false);
+          } else {
+            if (eid) Object.assign(state.data.students.find((x) => x.id === eid), payload);
+            else state.data.students.push({ id: "stu_" + Date.now(), ...payload, is_blocked: false });
+          }
+          state.modals.studentModal.open = false; showToast("Data murid disimpan.", "success"); renderApp();
+        };
+        const btnBulkStu = document.getElementById("btn-bulk-student");
+        if (btnBulkStu) btnBulkStu.onclick = () => { state.modals.bulkStudentModal = { open: true, kelas: "", rawText: "" }; renderApp(); };
+        const inpBulkFile = document.getElementById("inp-bulk-stu-file");
+        if (inpBulkFile) inpBulkFile.onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file || !window.XLSX) return;
+          const wb = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
+          const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+          const kelas = document.getElementById("inp-bulk-stu-kelas").value;
+          const inserts = rows.slice(1).filter((r) => r[0]).map((r) => {
+            const tk = generateRandomToken();
+            return { nama_lengkap: String(r[0]).trim(), jenis_kelamin: String(r[1] || "L").toUpperCase().startsWith("P") ? "P" : "L", kelas, token: tk, access_code: tk };
+          });
+          if (!IS_PREVIEW && supabaseClient && inserts.length) {
+            await supabaseClient.from("students").insert(inserts);
+            await fetchAllData(false);
+          } else {
+            inserts.forEach((x, idx) => state.data.students.push({ id: "stu_b_" + Date.now() + idx, ...x, foto_url: "", is_blocked: false }));
+          }
+          state.modals.bulkStudentModal.open = false;
+          showToast(`${inserts.length} murid berhasil diimport.`, "success"); renderApp();
+        };
+        const btnCardsPdf = document.getElementById("btn-export-cards-pdf");
+        if (btnCardsPdf) btnCardsPdf.onclick = () => exportStudentCardsPdf(getAllowedStudents());
+        const btnPrintCards = document.getElementById("btn-print-cards");
+        if (btnPrintCards) btnPrintCards.onclick = () => {
+          const area = document.getElementById("sapa-print-area");
+          area.innerHTML = `<div class="doc-paper-sheet a4-portrait"><h2 style="text-align:center;margin-bottom:12px;">KARTU PESERTA UJIAN</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">${getAllowedStudents().map((s) => `<div style="border:1px solid #334155;padding:10px;border-radius:6px;"><b>${escapeHtml(s.nama_lengkap)}</b><br/>Kelas: ${escapeHtml(s.kelas)}<br/>TOKEN: <b style="font-size:13pt;">${escapeHtml(s.token)}</b></div>`).join("")}</div></div>`;
+          window.print();
+        };
+
+        // Teachers CRUD
+        const btnAddTch = document.getElementById("btn-add-teacher");
+        if (btnAddTch) btnAddTch.onclick = () => { state.modals.teacherModal = { open: true, editId: null, nama: "", email: "", nip: "", password: "", status: "Aktif", jenisGuru: "GURU KELAS", kelasAmpuhan: [], mapelAmpuhan: [] }; renderApp(); };
+        document.querySelectorAll("[data-edit-teacher]").forEach((b) => b.onclick = () => {
+          const t = state.data.profiles.find((x) => String(x.id) === b.dataset.editTeacher);
+          if (t) {
+            state.modals.teacherModal = {
+              open: true, editId: t.id, nama: t.nama_lengkap, email: t.email, nip: t.nip || "", password: "", status: t.status, jenisGuru: t.jenis_guru,
+              kelasAmpuhan: String(t.kelas_ampuhan || "").split(",").map((x) => x.trim()).filter(Boolean),
+              mapelAmpuhan: String(t.mapel_ampuhan || "").split(",").map((x) => x.trim()).filter(Boolean)
+            };
+            renderApp();
+          }
+        });
+        document.querySelectorAll("[data-del-teacher]").forEach((b) => b.onclick = async () => {
+          const id = b.dataset.delTeacher;
+          if (!IS_PREVIEW && supabaseClient) await supabaseClient.from("profiles").delete().eq("id", id);
+          state.data.profiles = state.data.profiles.filter((x) => String(x.id) !== id);
+          showToast("Akun guru dihapus.", "success"); renderApp();
+        });
+        const formTch = document.getElementById("form-teacher-modal");
+        if (formTch) formTch.onsubmit = async (e) => {
+          e.preventDefault();
+          const kelasArr = Array.from(formTch.querySelectorAll('input[name="tch_kelas"]:checked')).map((el) => el.value);
+          const mapelArr = Array.from(formTch.querySelectorAll('input[name="tch_mapel"]:checked')).map((el) => el.value);
+          const pw = document.getElementById("inp-tch-pw").value.trim();
+          const payload = {
+            nama_lengkap: document.getElementById("inp-tch-name").value.trim(),
+            email: document.getElementById("inp-tch-email").value.trim(),
+            nip: document.getElementById("inp-tch-nip").value.trim(),
+            jenis_guru: document.getElementById("inp-tch-jenis").value,
+            kelas_ampuhan: kelasArr.join(", ") || "Semua Kelas",
+            mapel_ampuhan: mapelArr.join(", ") || "Semua Mapel",
+            role: "guru",
+            status: "Aktif"
+          };
+          if (pw) payload.password_hash = await sha256Hex(pw);
+          const eid = state.modals.teacherModal.editId;
+          if (!IS_PREVIEW && supabaseClient) {
+            if (eid) await supabaseClient.from("profiles").update(payload).eq("id", eid);
+            else await supabaseClient.from("profiles").insert([payload]);
+            await fetchAllData(false);
+          } else {
+            if (eid) Object.assign(state.data.profiles.find((x) => x.id === eid), payload);
+            else state.data.profiles.push({ id: "prof_" + Date.now(), ...payload });
+          }
+          state.modals.teacherModal.open = false; showToast("Akun guru disimpan.", "success"); renderApp();
+        };
+
+        // Attendance Events
+        const attCls = document.getElementById("att-class-select");
+        if (attCls) attCls.onchange = () => { state.filters.attendanceClass = attCls.value; renderApp(); };
+        const attDate = document.getElementById("att-date-input");
+        if (attDate) attDate.onchange = () => { state.filters.attendanceDate = attDate.value; renderApp(); };
+        document.querySelectorAll("[data-mark-att]").forEach((b) => b.onclick = async () => {
+          const [stuId, st] = b.dataset.markAtt.split("|");
+          const kls = state.filters.attendanceClass, tgl = state.filters.attendanceDate;
+          const existing = state.data.attendance.find((a) => String(a.student_id) === stuId && String(a.tanggal).slice(0, 10) === tgl);
+          if (!IS_PREVIEW && supabaseClient) {
+            if (existing) await supabaseClient.from("attendance").update({ status: st }).eq("id", existing.id);
+            else await supabaseClient.from("attendance").insert([{ student_id: stuId, kelas: kls, tanggal: tgl, status: st }]);
+            await fetchAllData(false);
+          } else {
+            if (existing) existing.status = st;
+            else state.data.attendance.push({ id: "att_" + Date.now(), student_id: stuId, kelas: kls, tanggal: tgl, status: st });
+          }
+          renderApp();
+        });
+        const btnAllH = document.getElementById("btn-att-present-all");
+        if (btnAllH) btnAllH.onclick = async () => {
+          const kls = state.filters.attendanceClass, tgl = state.filters.attendanceDate;
+          const stus = state.data.students.filter((s) => s.kelas === kls);
+          for (const s of stus) {
+            const ex = state.data.attendance.find((a) => String(a.student_id) === String(s.id) && String(a.tanggal).slice(0, 10) === tgl);
+            if (!IS_PREVIEW && supabaseClient) {
+              if (ex) await supabaseClient.from("attendance").update({ status: "H" }).eq("id", ex.id);
+              else await supabaseClient.from("attendance").insert([{ student_id: s.id, kelas: kls, tanggal: tgl, status: "H" }]);
+            } else {
+              if (ex) ex.status = "H";
+              else state.data.attendance.push({ id: "att_" + Date.now() + s.id, student_id: s.id, kelas: kls, tanggal: tgl, status: "H" });
+            }
+          }
+          if (!IS_PREVIEW) await fetchAllData(false);
+          showToast("Seluruh murid dicatat Hadir.", "success"); renderApp();
+        };
+        const buildAttRows = () => {
+          const kls = state.filters.attendanceClass, tgl = state.filters.attendanceDate;
+          return state.data.students.filter((s) => s.kelas === kls).map((s, i) => {
+            const rec = state.data.attendance.find((a) => String(a.student_id) === String(s.id) && String(a.tanggal).slice(0, 10) === tgl);
+            return [i + 1, s.nama_lengkap, s.jenis_kelamin, rec ? rec.status : "-"];
+          });
+        };
+        const btnAttPdf = document.getElementById("btn-att-pdf");
+        if (btnAttPdf) btnAttPdf.onclick = () => exportPdfTableDocument("DAFTAR HADIR MURID", `${state.filters.attendanceClass} — ${formatIndonesianFullDate(state.filters.attendanceDate)}`, ["No", "Nama Murid", "L/P", "Status"], buildAttRows(), "Absensi_SAPA.pdf");
+        const btnAttDocx = document.getElementById("btn-att-docx");
+        if (btnAttDocx) btnAttDocx.onclick = () => exportDocxTableDocument("DAFTAR HADIR MURID", `${state.filters.attendanceClass} — ${formatIndonesianFullDate(state.filters.attendanceDate)}`, ["No", "Nama Murid", "L/P", "Status"], buildAttRows(), "Absensi_SAPA.docx");
+        const btnAttPrint = document.getElementById("btn-att-print");
+        if (btnAttPrint) btnAttPrint.onclick = () => {
+          const rows = buildAttRows();
+          document.getElementById("sapa-print-area").innerHTML = `<div class="doc-paper-sheet a4-portrait">${buildOfficialKopHtml()}<h3 style="text-align:center;">DAFTAR HADIR MURID (${escapeHtml(state.filters.attendanceClass)})</h3><table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse;margin-top:12px;"><thead><tr><th>No</th><th>Nama Murid</th><th>L/P</th><th>Status</th></tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>${buildSignatureHtml()}</div>`;
+          window.print();
+        };
+
+        // Assessments & Questions Events
+        const fAsmSrc = document.getElementById("filter-asm-search");
+        if (fAsmSrc) fAsmSrc.oninput = () => { state.filters.asmSearch = fAsmSrc.value; renderApp(); };
+        const btnAddAsm = document.getElementById("btn-add-assessment");
+        if (btnAddAsm) btnAddAsm.onclick = () => { state.modals.assessmentModal = { open: true, editId: null, mapel: getAllowedSubjects()[0] || "MATEMATIKA", judul: "", selectedClasses: getAllowedClasses(), durasi: 60, kktp: 75 }; renderApp(); };
+        document.querySelectorAll("[data-open-questions]").forEach((b) => b.onclick = () => { state.filters.selectedAssessmentId = b.dataset.openQuestions; state.filters.assessmentViewMode = "questions"; renderApp(); });
+        const btnBackAsm = document.getElementById("btn-back-asm-list");
+        if (btnBackAsm) btnBackAsm.onclick = () => { state.filters.assessmentViewMode = "list"; renderApp(); };
+        document.querySelectorAll("[data-toggle-asm]").forEach((b) => b.onclick = async () => {
+          const a = state.data.assessments.find((x) => String(x.id) === b.dataset.toggleAsm);
+          if (!a) return;
+          a.is_active = !a.is_active;
+          if (!IS_PREVIEW && supabaseClient) await supabaseClient.from("assessments").update({ is_active: a.is_active }).eq("id", a.id);
+          renderApp();
+        });
+        document.querySelectorAll("[data-edit-asm]").forEach((b) => b.onclick = () => {
+          const a = state.data.assessments.find((x) => String(x.id) === b.dataset.editAsm);
+          if (a) { state.modals.assessmentModal = { open: true, editId: a.id, mapel: a.mata_pelajaran, judul: a.judul, selectedClasses: a.kelas_target.split(",").map((x) => x.trim()), durasi: a.durasi_menit, kktp: a.kktp }; renderApp(); }
+        });
+        document.querySelectorAll("[data-del-asm]").forEach((b) => b.onclick = async () => {
+          const id = b.dataset.delAsm;
+          if (!IS_PREVIEW && supabaseClient) await supabaseClient.from("assessments").delete().eq("id", id);
+          state.data.assessments = state.data.assessments.filter((x) => String(x.id) !== id);
+          showToast("Asesmen dihapus.", "success"); renderApp();
+        });
+        const formAsm = document.getElementById("form-asm-modal");
+        if (formAsm) formAsm.onsubmit = async (e) => {
+          e.preventDefault();
+          const selCls = Array.from(formAsm.querySelectorAll('input[name="asm_kelas"]:checked')).map((el) => el.value);
+          const payload = {
+            judul: document.getElementById("inp-asm-judul").value.trim(),
+            mata_pelajaran: document.getElementById("inp-asm-mapel").value,
+            kelas_target: selCls.join(", ") || "Semua Kelas",
+            durasi_menit: Number(document.getElementById("inp-asm-durasi").value || 60),
+            kktp: Number(document.getElementById("inp-asm-kktp").value || 75),
+            is_active: true,
+            created_by: state.session.profile.id
+          };
+          const eid = state.modals.assessmentModal.editId;
+          if (!IS_PREVIEW && supabaseClient) {
+            if (eid) await supabaseClient.from("assessments").update(payload).eq("id", eid);
+            else await supabaseClient.from("assessments").insert([payload]);
+            await fetchAllData(false);
+          } else {
+            if (eid) Object.assign(state.data.assessments.find((x) => x.id === eid), payload);
+            else state.data.assessments.push({ id: "asm_" + Date.now(), ...payload });
+          }
+          state.modals.assessmentModal.open = false; showToast("Paket asesmen disimpan.", "success"); renderApp();
+        };
+
+        // Question Modal & Import/Export Soal
+        const btnAddQ = document.getElementById("btn-add-question");
+        if (btnAddQ) btnAddQ.onclick = () => {
+          state.modals.questionModal = {
+            open: true, editId: null, tipe: "PG", stimulusBacaan: "", pertanyaan: "",
+            opsiA: "", opsiB: "", opsiC: "", opsiD: "", kunci: "A", pgkKeys: ["A"], pgkMode: "proportional",
+            bsItems: [{ text: "", key: "B" }], isianKey: "", jodohPairs: [{ left: "", right: "" }, { left: "", right: "" }], poin: 5, gambarUrl: ""
+          };
+          renderApp();
+        };
+        document.querySelectorAll("[data-edit-q]").forEach((b) => b.onclick = () => {
+          const q = state.data.questions.find((x) => String(x.id) === b.dataset.editQ);
+          if (!q) return;
+          const opts = Array.isArray(q.opsi_json) ? q.opsi_json : [];
+          state.modals.questionModal = {
+            open: true, editId: q.id, tipe: q.tipe, stimulusBacaan: q.stimulus_bacaan || "", pertanyaan: q.pertanyaan || "",
+            opsiA: opts[0]?.text || opts[0] || "", opsiB: opts[1]?.text || opts[1] || "", opsiC: opts[2]?.text || opts[2] || "", opsiD: opts[3]?.text || opts[3] || "",
+            kunci: q.kunci_jawaban || "A",
+            pgkKeys: String(q.kunci_jawaban || "").split(",").map((x) => x.trim()).filter(Boolean),
+            pgkMode: q.aturan_nilai_json?.mode || "proportional",
+            bsItems: q.tipe === "BS" ? opts.map((t, i) => ({ text: t, key: String(q.kunci_jawaban || "").split("|")[i] || "B" })) : [{ text: "", key: "B" }],
+            isianKey: q.tipe === "ISIAN" ? q.kunci_jawaban : "",
+            jodohPairs: q.tipe === "JODOH" ? opts : [{ left: "", right: "" }, { left: "", right: "" }],
+            poin: q.poin || 5, gambarUrl: q.gambar_url || ""
+          };
+          renderApp();
+        });
+        document.querySelectorAll("[data-del-q]").forEach((b) => b.onclick = async () => {
+          const id = b.dataset.delQ;
+          if (!IS_PREVIEW && supabaseClient) await supabaseClient.from("questions").delete().eq("id", id);
+          state.data.questions = state.data.questions.filter((x) => String(x.id) !== id);
+          showToast("Soal dihapus.", "success"); renderApp();
+        });
+        const inpQTipe = document.getElementById("inp-q-tipe");
+        if (inpQTipe) inpQTipe.onchange = () => { state.modals.questionModal.tipe = inpQTipe.value; renderApp(); };
+        const btnAddBs = document.getElementById("btn-add-bs-row");
+        if (btnAddBs) btnAddBs.onclick = () => { state.modals.questionModal.bsItems.push({ text: "", key: "B" }); renderApp(); };
+        const btnAddJodoh = document.getElementById("btn-add-jodoh-row");
+        if (btnAddJodoh) btnAddJodoh.onclick = () => { state.modals.questionModal.jodohPairs.push({ left: "", right: "" }); renderApp(); };
+        const inpQImg = document.getElementById("inp-q-image");
+        if (inpQImg) inpQImg.onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          try { state.modals.questionModal.gambarUrl = await uploadFileToBucketOrDataUrl(file, "soal"); renderApp(); } catch (err) { showToast(err.message, "error"); }
+        };
+        const formQ = document.getElementById("form-question-modal");
+        if (formQ) formQ.onsubmit = async (e) => {
+          e.preventDefault();
+          const qm = state.modals.questionModal;
+          const stim = sanitizeRichHtml(document.getElementById("rte-stimulus").innerHTML);
+          const pert = sanitizeRichHtml(document.getElementById("rte-pertanyaan").innerHTML);
+          const poin = Number(document.getElementById("inp-q-poin").value || 5);
+          let opsi_json = [], kunci_jawaban = "", aturan_nilai_json = { mode: "proportional", penalty: false };
+
+          if (qm.tipe === "PG" || qm.tipe === "PGK") {
+            opsi_json = ["A", "B", "C", "D"].map((k) => document.getElementById("inp-q-opsi-" + k).value.trim());
+            if (qm.tipe === "PG") kunci_jawaban = document.getElementById("inp-q-kunci-pg").value;
+            else {
+              kunci_jawaban = Array.from(formQ.querySelectorAll('input[name="q_pgk_key"]:checked')).map((el) => el.value).join(",");
+              aturan_nilai_json = { mode: document.getElementById("inp-q-pgk-mode").value, penalty: document.getElementById("inp-q-pgk-mode").value === "proportional_penalty" };
+            }
+          } else if (qm.tipe === "BS") {
+            const texts = Array.from(formQ.querySelectorAll("[data-bs-text]")).map((el) => el.value.trim());
+            const keys = Array.from(formQ.querySelectorAll("[data-bs-key]")).map((el) => el.value);
+            opsi_json = texts; kunci_jawaban = keys.join("|");
+          } else if (qm.tipe === "ISIAN") {
+            kunci_jawaban = document.getElementById("inp-q-isian-key").value.trim();
+          } else if (qm.tipe === "JODOH") {
+            const lefts = Array.from(formQ.querySelectorAll("[data-jodoh-left]")).map((el) => el.value.trim());
+            const rights = Array.from(formQ.querySelectorAll("[data-jodoh-right]")).map((el) => el.value.trim());
+            opsi_json = lefts.map((l, i) => ({ left: l, right: rights[i] || "" }));
+            kunci_jawaban = rights.join("|");
+          }
+
+          const payload = {
+            assessment_id: state.filters.selectedAssessmentId,
+            urutan: state.data.questions.filter((x) => String(x.assessment_id) === String(state.filters.selectedAssessmentId)).length + 1,
+            tipe: qm.tipe, stimulus_bacaan: stim, pertanyaan: pert, gambar_url: qm.gambarUrl || "",
+            opsi_json, kunci_jawaban, aturan_nilai_json, poin
+          };
+          if (!IS_PREVIEW && supabaseClient) {
+            if (qm.editId) await supabaseClient.from("questions").update(payload).eq("id", qm.editId);
+            else await supabaseClient.from("questions").insert([payload]);
+            await fetchAllData(false);
+          } else {
+            if (qm.editId) Object.assign(state.data.questions.find((x) => x.id === qm.editId), payload);
+            else state.data.questions.push({ id: "q_" + Date.now(), ...payload });
+          }
+          qm.open = false; showToast("Butir soal disimpan.", "success"); renderApp();
+        };
+
+        // Template, Import, & Export Soal
+        const btnDlTpl = document.getElementById("btn-dl-q-template");
+        if (btnDlTpl && window.XLSX) btnDlTpl.onclick = () => {
+          const aoa = [["Tipe (PG/PGK/BS/ISIAN/JODOH)", "Pertanyaan", "Opsi_A_atau_List", "Opsi_B", "Opsi_C", "Opsi_D", "Kunci_Jawaban", "Poin", "Aturan_PGK(proportional/proportional_penalty/all_or_nothing)"], ["PG", "2+2=?", "2", "3", "4", "5", "C", "10", "proportional"]];
+          const wb = window.XLSX.utils.book_new();
+          window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(aoa), "Template_Soal");
+          window.XLSX.writeFile(wb, "Template_Import_Soal_SAPA.xlsx");
+        };
+        const btnImpQ = document.getElementById("btn-import-q-excel");
+        if (btnImpQ) btnImpQ.onclick = () => { state.modals.importQuestionModal.open = true; renderApp(); };
+        const inpImpQ = document.getElementById("inp-import-q-file");
+        if (inpImpQ) inpImpQ.onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file || !window.XLSX) return;
+          const wb = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
+          const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }).slice(1).filter((r) => r[1]);
+          const asmId = state.filters.selectedAssessmentId;
+          const inserts = rows.map((r, i) => ({
+            assessment_id: asmId, urutan: i + 1, tipe: String(r[0] || "PG").toUpperCase(),
+            pertanyaan: `<p>${escapeHtml(r[1])}</p>`, stimulus_bacaan: "", gambar_url: "",
+            opsi_json: [String(r[2] || ""), String(r[3] || ""), String(r[4] || ""), String(r[5] || "")],
+            kunci_jawaban: String(r[6] || "A"), poin: Number(r[7] || 5),
+            aturan_nilai_json: { mode: String(r[8] || "proportional"), penalty: String(r[8]) === "proportional_penalty" }
+          }));
+          if (!IS_PREVIEW && supabaseClient && inserts.length) { await supabaseClient.from("questions").insert(inserts); await fetchAllData(false); }
+          else inserts.forEach((x, idx) => state.data.questions.push({ id: "q_imp_" + Date.now() + idx, ...x }));
+          state.modals.importQuestionModal.open = false; showToast(`${inserts.length} soal diimport.`, "success"); renderApp();
+        };
+        const getQRows = () => state.data.questions.filter((q) => String(q.assessment_id) === String(state.filters.selectedAssessmentId)).map((q, i) => [i + 1, q.tipe, stripHtmlTags(q.pertanyaan), q.kunci_jawaban, q.poin]);
+        const btnExpQXlsx = document.getElementById("btn-export-q-excel");
+        if (btnExpQXlsx && window.XLSX) btnExpQXlsx.onclick = () => {
+          const wb = window.XLSX.utils.book_new();
+          window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet([["No", "Tipe", "Pertanyaan", "Kunci", "Poin"], ...getQRows()]), "Bank_Soal");
+          window.XLSX.writeFile(wb, "Bank_Soal_SAPA.xlsx");
+        };
+        const btnExpQPdf = document.getElementById("btn-export-q-pdf");
+        if (btnExpQPdf) btnExpQPdf.onclick = () => exportPdfTableDocument("NASKAH BUTIR SOAL", "", ["No", "Tipe", "Pertanyaan", "Kunci", "Poin"], getQRows(), "Naskah_Soal_SAPA.pdf");
+        const btnExpQDocx = document.getElementById("btn-export-q-docx");
+        if (btnExpQDocx) btnExpQDocx.onclick = () => exportDocxTableDocument("NASKAH BUTIR SOAL", "", ["No", "Tipe", "Pertanyaan", "Kunci", "Poin"], getQRows(), "Naskah_Soal_SAPA.docx");
+
+        // Monitoring Controls
+        document.querySelectorAll("[data-block-stu]").forEach((b) => b.onclick = async () => {
+          const s = state.data.students.find((x) => String(x.id) === b.dataset.blockStu);
+          if (s) { s.is_blocked = true; if (!IS_PREVIEW && supabaseClient) await supabaseClient.from("students").update({ is_blocked: true }).eq("id", s.id); renderApp(); }
+        });
+        document.querySelectorAll("[data-unblock-stu]").forEach((b) => b.onclick = async () => {
+          const s = state.data.students.find((x) => String(x.id) === b.dataset.unblockStu);
+          if (s) { s.is_blocked = false; if (!IS_PREVIEW && supabaseClient) await supabaseClient.from("students").update({ is_blocked: false }).eq("id", s.id); renderApp(); }
+        });
+        document.querySelectorAll("[data-reset-dev]").forEach((b) => b.onclick = async () => {
+          const s = state.data.students.find((x) => String(x.id) === b.dataset.resetDev);
+          if (s) {
+            s.active_session_id = null; s.active_device_info = FORCE_LOGOUT_PREFIX;
+            if (!IS_PREVIEW && supabaseClient) await supabaseClient.from("students").update({ active_session_id: null, active_device_info: FORCE_LOGOUT_PREFIX }).eq("id", s.id);
+            showToast("Sesi perangkat direset.", "success"); renderApp();
+          }
+        });
+        document.querySelectorAll("[data-reset-exam]").forEach((b) => b.onclick = async () => {
+          const [stuId, sesId] = b.dataset.resetExam.split("|");
+          if (!IS_PREVIEW && supabaseClient) await supabaseClient.from("exam_sessions").delete().eq("id", sesId);
+          state.data.exam_sessions = state.data.exam_sessions.filter((x) => String(x.id) !== sesId);
+          showToast("Sesi ujian murid direset.", "success"); renderApp();
+        });
+
+        // Rekap Nilai & Export
+        const rekCls = document.getElementById("rekap-class-select");
+        if (rekCls) rekCls.onchange = () => { state.filters.rekapClass = rekCls.value; renderApp(); };
+        const rekAsm = document.getElementById("rekap-asm-select");
+        if (rekAsm) rekAsm.onchange = () => { state.filters.rekapAssessmentId = rekAsm.value; renderApp(); };
+        const buildRekapRows = () => {
+          const asm = state.data.assessments.find((a) => String(a.id) === String(state.filters.rekapAssessmentId));
+          const kktp = Number(asm?.kktp || 75);
+          return state.data.students.filter((s) => s.kelas === state.filters.rekapClass).map((s, i) => {
+            const ses = asm ? state.data.exam_sessions.find((x) => String(x.student_id) === String(s.id) && String(x.assessment_id) === String(asm.id)) : null;
+            const skor = ses ? Number(ses.skor || 0) : 0;
+            return [i + 1, s.nama_lengkap, ses ? skor : "-", kktp, !ses ? "Belum Ujian" : skor >= kktp ? "Tuntas" : "Perlu Bimbingan"];
+          });
+        };
+        const btnRekXlsx = document.getElementById("btn-rekap-xlsx");
+        if (btnRekXlsx && window.XLSX) btnRekXlsx.onclick = () => {
+          const wb = window.XLSX.utils.book_new();
+          window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet([["No", "Nama Murid", "Nilai", "KKTP", "Keterangan"], ...buildRekapRows()]), "Rekap_Nilai");
+          window.XLSX.writeFile(wb, `Rekap_Nilai_${state.filters.rekapClass}.xlsx`);
+        };
+        const btnRekPdf = document.getElementById("btn-rekap-pdf");
+        if (btnRekPdf) btnRekPdf.onclick = () => exportPdfTableDocument("REKAPITULASI NILAI & KKTP", `Kelas ${state.filters.rekapClass}`, ["No", "Nama Murid", "Nilai", "KKTP", "Keterangan"], buildRekapRows(), "Rekap_Nilai_SAPA.pdf");
+        const btnRekDocx = document.getElementById("btn-rekap-docx");
+        if (btnRekDocx) btnRekDocx.onclick = () => exportDocxTableDocument("REKAPITULASI NILAI & KKTP", `Kelas ${state.filters.rekapClass}`, ["No", "Nama Murid", "Nilai", "KKTP", "Keterangan"], buildRekapRows(), "Rekap_Nilai_SAPA.docx");
+        const btnRekPrint = document.getElementById("btn-rekap-print");
+        if (btnRekPrint) btnRekPrint.onclick = () => {
+          const rows = buildRekapRows();
+          document.getElementById("sapa-print-area").innerHTML = `<div class="doc-paper-sheet a4-portrait">${buildOfficialKopHtml()}<h3 style="text-align:center;">REKAPITULASI NILAI (${escapeHtml(state.filters.rekapClass)})</h3><table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse;margin-top:12px;"><thead><tr><th>No</th><th>Nama Murid</th><th>Nilai</th><th>KKTP</th><th>Keterangan</th></tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>${buildSignatureHtml()}</div>`;
+          window.print();
+        };
+
+        // School & Print Settings
+        const formSch = document.getElementById("form-school-settings");
+        if (formSch) formSch.onsubmit = async (e) => {
+          e.preventDefault();
+          const payload = {
+            id: 1,
+            gov_line1: document.getElementById("sch-gov1").value.trim(),
+            gov_line2: document.getElementById("sch-gov2").value.trim(),
+            school_name: document.getElementById("sch-name").value.trim(),
+            school_address: document.getElementById("sch-addr").value.trim(),
+            school_city: document.getElementById("sch-city").value.trim(),
+            max_image_size_mb: Number(document.getElementById("sch-maxmb").value || 2),
+            nama_kepsek: document.getElementById("sch-kepsek").value.trim(),
+            nip_kepsek: document.getElementById("sch-nip").value.trim()
+          };
+          state.settings.school = payload;
+          if (!IS_PREVIEW && supabaseClient) await supabaseClient.from("school_settings").upsert(payload);
+          showToast("Identitas sekolah diperbarui.", "success"); renderApp();
+        };
+        const formPi = document.getElementById("form-print-identity");
+        if (formPi) formPi.onsubmit = async (e) => {
+          e.preventDefault();
+          const pi = {
+            ...(state.settings.printIdentity || getDefaultPrintIdentityForProfile(state.session.profile)),
+            tempatCetak: document.getElementById("pi-tempat").value.trim(),
+            tanggalCetakIso: document.getElementById("pi-tanggal").value,
+            jabatanGuru: document.getElementById("pi-jabatan").value.trim(),
+            namaGuru: document.getElementById("pi-nama").value.trim(),
+            nipGuru: document.getElementById("pi-nip").value.trim()
+          };
+          state.settings.printIdentity = pi;
+          localStorage.setItem(`sapa_print_id_${state.session.profile.id}`, JSON.stringify(pi));
+          if (!IS_PREVIEW && supabaseClient) await supabaseClient.from("profiles").update({ print_identity_json: pi }).eq("id", state.session.profile.id);
+          showToast("Identitas cetak disimpan.", "success");
+        };
+
+        // Student Portal & Active Exam Events
+        document.querySelectorAll("[data-prepare-exam]").forEach((b) => b.onclick = () => {
+          const asm = state.data.assessments.find((a) => String(a.id) === b.dataset.prepareExam);
+          if (asm) { state._preExamPrayerModal = { open: true, assessmentId: asm.id, title: asm.judul, mapel: asm.mata_pelajaran, durasi: asm.durasi_menit }; renderApp(); }
+        });
+        const btnCancelPre = document.getElementById("btn-cancel-pre-exam");
+        if (btnCancelPre) btnCancelPre.onclick = () => { state._preExamPrayerModal.open = false; renderApp(); };
+        const btnStartEx = document.getElementById("btn-confirm-start-exam");
+        if (btnStartEx) btnStartEx.onclick = () => { const id = state._preExamPrayerModal.assessmentId; state._preExamPrayerModal.open = false; startOrResumeStudentExam(id); };
+        const btnClosePost = document.getElementById("btn-close-post-exam");
+        if (btnClosePost) btnClosePost.onclick = () => { state._postExamThanksModal.open = false; renderApp(); };
+        const btnAckViol = document.getElementById("btn-ack-violation");
+        if (btnAckViol) btnAckViol.onclick = async () => { state._violationModal.open = false; await enterFullscreenIfSupported(); renderApp(); };
+
+        if (state._activeExam) {
+          const ex = state._activeExam;
+          const q = ex.questions[ex.currentIndex];
+          document.querySelectorAll("[data-jump-q]").forEach((b) => b.onclick = () => { ex.currentIndex = Number(b.dataset.jumpQ); renderApp(); });
+          const prevB = document.getElementById("btn-prev-q");
+          if (prevB) prevB.onclick = () => { if (ex.currentIndex > 0) { ex.currentIndex--; renderApp(); } };
+          const nextB = document.getElementById("btn-next-q");
+          if (nextB) nextB.onclick = () => { if (ex.currentIndex < ex.questions.length - 1) { ex.currentIndex++; renderApp(); } };
+          const finB = document.getElementById("btn-finish-exam");
+          if (finB) finB.onclick = () => { state._submitConfirmOpen = true; renderApp(); };
+          const cSub = document.getElementById("btn-cancel-submit-exam");
+          if (cSub) cSub.onclick = () => { state._submitConfirmOpen = false; renderApp(); };
+          const okSub = document.getElementById("btn-confirm-submit-exam");
+          if (okSub) okSub.onclick = () => finishAndSubmitActiveExam();
+
+          document.querySelectorAll("[data-ans-pg]").forEach((b) => b.onclick = () => { ex.answers[q.id] = b.dataset.ansPg; saveExamProgress(); renderApp(); });
+          document.querySelectorAll("[data-ans-pgk]").forEach((b) => b.onclick = () => {
+            const cur = String(ex.answers[q.id] || "").split(",").map((x) => x.trim()).filter(Boolean);
+            const v = b.dataset.ansPgk;
+            const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v];
+            ex.answers[q.id] = next.sort().join(",");
+            saveExamProgress(); renderApp();
+          });
+          document.querySelectorAll("[data-ans-bs]").forEach((b) => b.onclick = () => {
+            const [idx, val] = b.dataset.ansBs.split("|");
+            const arr = String(ex.answers[q.id] || "").split("|");
+            arr[Number(idx)] = val;
+            ex.answers[q.id] = arr.join("|");
+            saveExamProgress(); renderApp();
+          });
+          const inpIsi = document.getElementById("input-ans-isian");
+          if (inpIsi) inpIsi.oninput = () => { ex.answers[q.id] = inpIsi.value; saveExamProgress(); };
+          document.querySelectorAll("[data-ans-jodoh]").forEach((sel) => sel.onchange = () => {
+            const arr = String(ex.answers[q.id] || "").split("|");
+            arr[Number(sel.dataset.ansJodoh)] = sel.value;
+            ex.answers[q.id] = arr.join("|");
+            saveExamProgress();
+          });
+        }
+      }
+
+      // =======================================================================
+      // 15. BOOTSTRAP APLIKASI
+      // =======================================================================
+      async function bootstrapApp() {
+        if (!IS_PREVIEW && supabaseClient) {
+          try {
+            const { data } = await supabaseClient.auth.getSession();
+            if (data?.session?.user) {
+              const saved = localStorage.getItem("sapa_staff_session_v1");
+              if (saved) {
+                state.session = { role: "staff", profile: JSON.parse(saved) };
+                state.settings.printIdentity = loadUserPrintIdentity(state.session.profile);
+              }
+            }
+          } catch (_) {}
+          if (!state.session) {
+            try {
+              const savedStu = localStorage.getItem("sapa_student_session_v1");
+              if (savedStu) {
+                const parsed = JSON.parse(savedStu);
+                if (parsed?.student?.id) {
+                  state.session = { role: "student", student: parsed.student, deviceSid: parsed.deviceSid };
+                  startStudentHeartbeat();
+                }
+              }
+            } catch (_) {}
+          }
+          await fetchAllData(false);
+        }
+        renderApp();
+      }
+
+      bootstrapApp();
+    })();
+  </script>
+</body>
+</html>
